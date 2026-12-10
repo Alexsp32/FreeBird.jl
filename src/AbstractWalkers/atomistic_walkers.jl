@@ -24,17 +24,36 @@ mutable struct AtomWalker{C} <: AbstractWalker
     list_num_par::Vector{Int64}
     frozen::Vector{Bool}
     energy_frozen_part::typeof(0.0u"eV")
-    function AtomWalker{C}(configuration::FastSystem; energy=0.0u"eV", iter=0, list_num_par=zeros(Int,C), frozen=zeros(Bool,C), energy_frozen_part=0.0u"eV") where C
+    function AtomWalker{C}(
+        configuration::FastSystem;
+        energy=0.0u"eV",
+        iter=0,
+        list_num_par=zeros(Int, C),
+        frozen=zeros(Bool, C),
+        energy_frozen_part=0.0u"eV",
+    ) where {C}
         if length(list_num_par) != C
-            throw(ArgumentError("the length of the list_num_par is not compatible with the number of components."))
+            throw(
+                ArgumentError(
+                    "the length of the list_num_par is not compatible with the number of components.",
+                ),
+            )
         elseif length(frozen) != C
-            throw(ArgumentError("the length of the frozen is not compatible with the number of components."))
+            throw(
+                ArgumentError(
+                    "the length of the frozen is not compatible with the number of components.",
+                ),
+            )
         end
-        if C==1
+        if C == 1
             list_num_par = [length(configuration)]
         end
         if sum(list_num_par) != length(configuration)
-            throw(ArgumentError("the sum of the list_num_par is not compatible with the length of the configuration."))
+            throw(
+                ArgumentError(
+                    "the sum of the list_num_par is not compatible with the length of the configuration.",
+                ),
+            )
         end
         return new{C}(configuration, energy, iter, list_num_par, frozen, energy_frozen_part)
     end
@@ -82,16 +101,26 @@ AtomWalker{5}(FastSystem(Au₅Cl₆Fe₄H₅O, periodic = FFF, bounding_box = [[
 ```
 
 """
-function AtomWalker(configuration::AbstractSystem; freeze_species::Vector{Symbol}=Symbol[], merge_same_species=true)
+function AtomWalker(
+    configuration::AbstractSystem;
+    freeze_species::Vector{Symbol}=Symbol[],
+    merge_same_species=true,
+)
     if isa(configuration, FlexibleSystem)
-        new_list = [Atom(atomic_symbol(i),position(i)) for i in configuration.particles]
-        configuration = FastSystem(new_list, cell_vectors(configuration), periodicity(configuration))
+        new_list = [Atom(atomic_symbol(i), position(i)) for i in configuration.particles]
+        configuration = FastSystem(
+            new_list, cell_vectors(configuration), periodicity(configuration)
+        )
     end
-    list_num_par, configuration = sort_components_by_atomic_number(configuration, merge_same_species=merge_same_species)
+    list_num_par, configuration = sort_components_by_atomic_number(
+        configuration; merge_same_species=merge_same_species
+    )
     C = length(list_num_par)
     frozen = zeros(Bool, C)
     if !isempty(freeze_species)
-        elements = unique([atomic_symbol(configuration, i) for i in 1:length(configuration)])
+        elements = unique([
+            atomic_symbol(configuration, i) for i in 1:length(configuration)
+        ])
         for species in freeze_species
             if !(species in elements)
                 throw(ArgumentError("The species $species is not in the system."))
@@ -100,16 +129,15 @@ function AtomWalker(configuration::AbstractSystem; freeze_species::Vector{Symbol
         components = split_components(configuration, list_num_par)
         for i in 1:length(freeze_species)
             for j in 1:C
-                if freeze_species[i] in [atomic_symbol(components[j], k) for k in 1:length(components[j])]
+                if freeze_species[i] in
+                    [atomic_symbol(components[j], k) for k in 1:length(components[j])]
                     frozen[j] = true
                 end
             end
         end
     end
-    return AtomWalker{C}(configuration, list_num_par=list_num_par, frozen=frozen)
+    return AtomWalker{C}(configuration; list_num_par=list_num_par, frozen=frozen)
 end
-
-
 
 """
     update_walker!(walker::AtomWalker, key::Symbol, value)

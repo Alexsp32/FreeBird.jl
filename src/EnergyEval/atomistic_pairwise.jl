@@ -12,11 +12,13 @@ Compute the energy between two components of a system using a specified pairwise
 - `energy`: The energy between the two components.
 
 """
-function inter_component_energy(at1::AbstractSystem, at2::AbstractSystem, pot::SingleComponentPotential{Pairwise})
+function inter_component_energy(
+    at1::AbstractSystem, at2::AbstractSystem, pot::SingleComponentPotential{Pairwise}
+)
     # build pairs of particles
     pairs = [(i, j) for i in 1:length(at1), j in 1:length(at2)]
     # @show pairs # DEBUG
-    energy = Array{typeof(0.0u"eV"), 1}(undef, length(pairs))
+    energy = Array{typeof(0.0u"eV"),1}(undef, length(pairs))
     Threads.@threads for k in eachindex(pairs)
         # @show i,j # DEBUG
         (i, j) = pairs[k]
@@ -40,11 +42,11 @@ Compute the energy within a component of a system using a specified pairwise pot
 - `energy`: The energy within the component.
 
 """
-function intra_component_energy(at::AbstractSystem, pot::SingleComponentPotential{Pairwise}) 
+function intra_component_energy(at::AbstractSystem, pot::SingleComponentPotential{Pairwise})
     # num_pairs = length(at) * (length(at) - 1) ÷ 2
-    pairs = Array{Tuple{Int,Int}, 1}()
+    pairs = Array{Tuple{Int,Int},1}()
     for i in 1:length(at)
-        for j in (i+1):length(at)
+        for j in (i + 1):length(at)
             push!(pairs, (i, j))
         end
     end
@@ -76,32 +78,34 @@ The energy is calculated by summing the pairwise interactions between the free p
 - `energy`: The energy from interactions between particles.
 
 """
-function interacting_energy(at::AbstractSystem, 
-                            cps::CompositeParameterSets{C,P}, 
-                            list_num_par::Vector{Int},
-                            frozen::Vector{Bool}
-                            ) where {C,P<:SingleComponentPotential{Pairwise}}
+function interacting_energy(
+    at::AbstractSystem,
+    cps::CompositeParameterSets{C,P},
+    list_num_par::Vector{Int},
+    frozen::Vector{Bool},
+) where {C,P<:SingleComponentPotential{Pairwise}}
     check_num_components(C, list_num_par, frozen)
     energy = 0.0u"eV"
     components = split_components(at, list_num_par)
     # intra-component interactions
     for i in findall(.!frozen) # find non-frozen components
         if length(components[i]) > 1
-            energy += intra_component_energy(components[i], cps.param_sets[i,i])
+            energy += intra_component_energy(components[i], cps.param_sets[i, i])
         end
     end
     # inter-component interactions
     for i in 1:C
-        for j in (i+1):C
+        for j in (i + 1):C
             if !frozen[i] || !frozen[j] # not both frozen
                 # @info "component $i and $j"
-                energy += inter_component_energy(components[i], components[j], cps.param_sets[i,j])
+                energy += inter_component_energy(
+                    components[i], components[j], cps.param_sets[i, j]
+                )
             end
         end
     end
     return energy
 end
-
 
 # multi-component interacting energy with an external surface:
 """
@@ -120,12 +124,13 @@ The energy is calculated by summing the pairwise interactions between the free p
 # Returns
 - `energy`: The energy from interactions between particles and the surface.
 """
-function interacting_energy(at::AbstractSystem, 
-                            cps::CompositeParameterSets{C,P}, 
-                            list_num_par::Vector{Int},
-                            frozen::Vector{Bool},
-                            surface::AbstractSystem
-                            ) where {C,P<:SingleComponentPotential{Pairwise}}
+function interacting_energy(
+    at::AbstractSystem,
+    cps::CompositeParameterSets{C,P},
+    list_num_par::Vector{Int},
+    frozen::Vector{Bool},
+    surface::AbstractSystem,
+) where {C,P<:SingleComponentPotential{Pairwise}}
     energy = 0.0u"eV"
     components_at = split_components(at, list_num_par)
     components = [components_at..., surface] # combine components from at and surface
@@ -137,15 +142,17 @@ function interacting_energy(at::AbstractSystem,
     # intra-component interactions
     for i in findall(.!frozen) # find non-frozen components
         if length(components[i]) > 1
-            energy += intra_component_energy(components[i], cps.param_sets[i,i])
+            energy += intra_component_energy(components[i], cps.param_sets[i, i])
         end
     end
     # inter-component interactions
     for i in 1:num_components
-        for j in (i+1):num_components
+        for j in (i + 1):num_components
             if !frozen[i] || !frozen[j] # not both frozen
                 # @info "component $i and $j"
-                energy += inter_component_energy(components[i], components[j], cps.param_sets[i,j])
+                energy += inter_component_energy(
+                    components[i], components[j], cps.param_sets[i, j]
+                )
             end
         end
     end
@@ -170,13 +177,18 @@ The energy is calculated by summing the pairwise interactions between the free p
 - `energy`: The energy from interactions between particles.
 
 """
-function interacting_energy(at::AbstractSystem, 
-                            pot::SingleComponentPotential{Pairwise},
-                            list_num_par::Vector{Int},
-                            frozen::Vector{Bool}
-                            )
+function interacting_energy(
+    at::AbstractSystem,
+    pot::SingleComponentPotential{Pairwise},
+    list_num_par::Vector{Int},
+    frozen::Vector{Bool},
+)
     if length(list_num_par) != length(frozen)
-        throw(ArgumentError("The number of frozen and free parts does not match the length of the number of components."))
+        throw(
+            ArgumentError(
+                "The number of frozen and free parts does not match the length of the number of components.",
+            ),
+        )
     end
     energy = 0.0u"eV"
     components = split_components(at, list_num_par)
@@ -188,7 +200,7 @@ function interacting_energy(at::AbstractSystem,
     end
     # inter-component interactions
     for i in 1:length(list_num_par)
-        for j in (i+1):length(list_num_par)
+        for j in (i + 1):length(list_num_par)
             if !frozen[i] || !frozen[j] # not both frozen
                 # @info "component $i and $j"
                 energy += inter_component_energy(components[i], components[j], pot)

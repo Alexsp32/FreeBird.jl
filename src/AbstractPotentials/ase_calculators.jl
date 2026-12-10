@@ -69,8 +69,8 @@ function uma_model(task_name::String, model_name::String; kwargs...)
     uma_pretrained = pyimport("fairchem.core.calculate.pretrained_mlip")
     uma_ase_calc = pyimport("fairchem.core.calculate.ase_calculator").FAIRChemCalculator
 
-    predictor = uma_pretrained.get_predict_unit(model_name=model_name; kwargs...)
-    uma = uma_ase_calc(predictor, task_name=task_name)
+    predictor = uma_pretrained.get_predict_unit(; model_name=model_name, kwargs...)
+    uma = uma_ase_calc(predictor; task_name=task_name)
     return PyMLPotential(ASEcalculator(uma))
 end
 
@@ -88,7 +88,9 @@ julia> mlp = chgnet_model(model_name="r2scan", use_device="cuda")
 function chgnet_model(arg...; kwargs...)
     model = pyimport("chgnet.model.model")
     pot = model.CHGNet.load(arg...; kwargs...)
-    calc = pyimport("chgnet.model.dynamics").CHGNetCalculator(potential=pot, property="energy")
+    calc = pyimport("chgnet.model.dynamics").CHGNetCalculator(;
+        potential=pot, property="energy"
+    )
     return PyMLPotential(ASEcalculator(calc))
 end
 

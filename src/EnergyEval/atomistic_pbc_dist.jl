@@ -12,9 +12,9 @@ Compute the distance between two positions considering periodic boundary conditi
 - `d::Float64`: The distance between `pos1` and `pos2` considering periodic boundary conditions.
 
 """
-function pbc_dist(pos1::Union{SVector{T},Vector{T}},
-                  pos2::Union{SVector{T},Vector{T}},
-                  at::AbstractSystem) where {T}
+function pbc_dist(
+    pos1::Union{SVector{T},Vector{T}}, pos2::Union{SVector{T},Vector{T}}, at::AbstractSystem
+) where {T}
     pbc = periodicity(at)
     box = cell_vectors(at)
     distsq = 0.0u"Å"^2

@@ -12,20 +12,22 @@ The `step_size` determines the maximum distance the atom can move in any directi
 - `pos`: The updated position of the atom.
 
 """
-function single_atom_random_walk!(pos::SVector{3,T}, step_size::Float64) where T
-    (dx, dy, dz) = (rand(Uniform(-step_size,step_size)) for _ in 1:3) .* unit(T)
+function single_atom_random_walk!(pos::SVector{3,T}, step_size::Float64) where {T}
+    (dx, dy, dz) = (rand(Uniform(-step_size, step_size)) for _ in 1:3) .* unit(T)
     pos = pos .+ (dx, dy, dz)
-    return pos 
+    return pos
 end
 
-function single_atom_random_walk!(pos::SVector{3,T}, step_size::Float64, dims::Vector{Int}) where T
-    ds = [rand(Uniform(-step_size,step_size)) for _ in dims]
+function single_atom_random_walk!(
+    pos::SVector{3,T}, step_size::Float64, dims::Vector{Int}
+) where {T}
+    ds = [rand(Uniform(-step_size, step_size)) for _ in dims]
     dds = zeros(3)
     for (i, d) in enumerate(dims)
         dds[d] = ds[i]
     end
     ds = dds .* unit(T)
-    return pos  .+ ds
+    return pos .+ ds
 end
 
 """
@@ -40,7 +42,9 @@ Perform a single atom random walk on the `AtomWalker` object `at` using the pote
 # Returns
 - `at::AtomWalker`: The updated walker after the random walk.
 """
-function single_atom_random_walk!(at::AtomWalker{C}, pot::AbstractPotential, step_size::Float64) where C
+function single_atom_random_walk!(
+    at::AtomWalker{C}, pot::AbstractPotential, step_size::Float64
+) where {C}
     config = at.configuration
     # select a random free atom to move
     free_index = free_par_index(at)
@@ -49,7 +53,7 @@ function single_atom_random_walk!(at::AtomWalker{C}, pot::AbstractPotential, ste
     prewalk_energy = single_site_energy(i_at, config, pot, at.list_num_par)
     # prewalk_potential = interacting_energy(config, lj, at.list_num_par, at.frozen)
     # get the current position of the atom
-    pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+    pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
     # perform the random walk
     pos = single_atom_random_walk!(pos, step_size)
     # wrap the atom around the periodic boundary
@@ -85,12 +89,12 @@ Perform a Monte Carlo random walk on the atomic/molecular system.
 
 """
 function MC_random_walk!(
-                    n_steps::Int, 
-                    at::AtomWalker{C}, 
-                    pot::AbstractPotential, 
-                    step_size::Float64, 
-                    emax::typeof(0.0u"eV")
-                    ) where C
+    n_steps::Int,
+    at::AtomWalker{C},
+    pot::AbstractPotential,
+    step_size::Float64,
+    emax::typeof(0.0u"eV"),
+) where {C}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
@@ -98,7 +102,7 @@ function MC_random_walk!(
         free_index = free_par_index(at)
         i_at = rand(free_index)
         # prewalk_energy = interacting_energy(config, pot, at.list_num_par, at.frozen)
-        pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+        pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
         orig_pos = deepcopy(pos)
         pos = single_atom_random_walk!(pos, step_size)
         pos = periodic_boundary_wrap!(pos, config)
@@ -115,16 +119,16 @@ function MC_random_walk!(
             accept_this_walker = true
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end
 
 function MC_random_walk!(
-                    n_steps::Int, 
-                    at::AtomWalker{C}, 
-                    pot::SingleComponentPotential{ManyBody}, 
-                    step_size::Float64, 
-                    emax::typeof(0.0u"eV")
-                    ) where C
+    n_steps::Int,
+    at::AtomWalker{C},
+    pot::SingleComponentPotential{ManyBody},
+    step_size::Float64,
+    emax::typeof(0.0u"eV"),
+) where {C}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
@@ -132,7 +136,7 @@ function MC_random_walk!(
         free_index = free_par_index(at)
         i_at = rand(free_index)
         # prewalk_energy = interacting_energy(config, pot, at.list_num_par, at.frozen)
-        pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+        pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
         orig_pos = deepcopy(pos)
         pos = single_atom_random_walk!(pos, step_size)
         pos = periodic_boundary_wrap!(pos, config)
@@ -149,7 +153,7 @@ function MC_random_walk!(
             accept_this_walker = true
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end
 
 """
@@ -171,12 +175,12 @@ Perform a Monte Carlo random walk on the atomic/molecular system. Specialized fo
 
 """
 function MC_random_walk!(
-                    n_steps::Int, 
-                    at::AtomWalker{C}, 
-                    pot::LennardJonesParameterSets, 
-                    step_size::Float64, 
-                    emax::typeof(0.0u"eV")
-                    ) where C
+    n_steps::Int,
+    at::AtomWalker{C},
+    pot::LennardJonesParameterSets,
+    step_size::Float64,
+    emax::typeof(0.0u"eV"),
+) where {C}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
@@ -184,7 +188,7 @@ function MC_random_walk!(
         free_index = free_par_index(at)
         i_at = rand(free_index)
         prewalk_energy = single_site_energy(i_at, config, pot, at.list_num_par)
-        pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+        pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
         orig_pos = deepcopy(pos)
         pos = single_atom_random_walk!(pos, step_size)
         pos = periodic_boundary_wrap!(pos, config)
@@ -203,7 +207,7 @@ function MC_random_walk!(
             accept_this_walker = true
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end
 
 """    MC_random_walk!(n_steps::Int, at::AtomWalker{C}, pot::AbstractPotential, step_size::Float64, emax::typeof(0.0u"eV"), surface::AtomWalker{CS})
@@ -222,26 +226,30 @@ Perform a Monte Carlo random walk on the atomic/molecular system with an externa
 - `accept_rate::Float64`: The acceptance rate of the random walk.
 """
 function MC_random_walk!(
-                    n_steps::Int, 
-                    at::AtomWalker{C}, 
-                    pot::AbstractPotential, 
-                    step_size::Float64, 
-                    emax::typeof(0.0u"eV"),
-                    surface::AtomWalker{CS},
-                    ) where {C, CS}
+    n_steps::Int,
+    at::AtomWalker{C},
+    pot::AbstractPotential,
+    step_size::Float64,
+    emax::typeof(0.0u"eV"),
+    surface::AtomWalker{CS},
+) where {C,CS}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
         config = at.configuration
         free_index = free_par_index(at)
         i_at = rand(free_index)
-        prewalk_energy = single_site_energy(i_at, config, pot, at.list_num_par, surface.configuration)
-        pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+        prewalk_energy = single_site_energy(
+            i_at, config, pot, at.list_num_par, surface.configuration
+        )
+        pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
         orig_pos = deepcopy(pos)
         pos = single_atom_random_walk!(pos, step_size)
         pos = periodic_boundary_wrap!(pos, config)
         config.position[i_at] = pos
-        postwalk_energy = single_site_energy(i_at, config, pot, at.list_num_par, surface.configuration)
+        postwalk_energy = single_site_energy(
+            i_at, config, pot, at.list_num_par, surface.configuration
+        )
         e_diff = postwalk_energy - prewalk_energy
         # energy = interacting_energy(config, lj, at.list_num_par, at.frozen) + at.energy_frozen_part
         energy = at.energy + e_diff
@@ -255,7 +263,7 @@ function MC_random_walk!(
             accept_this_walker = true
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end
 
 """
@@ -278,25 +286,27 @@ Perform a Monte Carlo random walk on the atomic/molecular system in 2D.
 
 """
 function MC_random_walk_2D!(
-                    n_steps::Int, 
-                    at::AtomWalker{C}, 
-                    pot::AbstractPotential, 
-                    step_size::Float64, 
-                    emax::typeof(0.0u"eV");
-                    dims::Vector{Int}=[1,2]
-                    ) where C
+    n_steps::Int,
+    at::AtomWalker{C},
+    pot::AbstractPotential,
+    step_size::Float64,
+    emax::typeof(0.0u"eV");
+    dims::Vector{Int}=[1, 2],
+) where {C}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
         config = at.configuration
         free_index = free_par_index(at)
         i_at = rand(free_index)
-        pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+        pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
         orig_pos = deepcopy(pos)
         pos = single_atom_random_walk!(pos, step_size, dims)
         pos = periodic_boundary_wrap!(pos, config)
         config.position[i_at] = pos
-        energy = interacting_energy(config, pot, at.list_num_par, at.frozen) + at.energy_frozen_part
+        energy =
+            interacting_energy(config, pot, at.list_num_par, at.frozen) +
+            at.energy_frozen_part
         if energy >= emax
             # reject the move, revert to original position
             config.position[i_at] = orig_pos
@@ -307,7 +317,7 @@ function MC_random_walk_2D!(
             accept_this_walker = true
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end
 
 """
@@ -328,13 +338,13 @@ Perform a Monte Carlo random walk on the lattice system.
 - `lattice::LatticeWalker`: The updated walker.
 
 """
-function MC_random_walk!(n_steps::Int,
-                         lattice::LatticeWalker{C},
-                         h::ClassicalHamiltonian,
-                         emax::Float64;
-                         energy_perturb::Float64=0.0,
-                         ) where C
-
+function MC_random_walk!(
+    n_steps::Int,
+    lattice::LatticeWalker{C},
+    h::ClassicalHamiltonian,
+    emax::Float64;
+    energy_perturb::Float64=0.0,
+) where {C}
     n_accept = 0
     accept_this_walker = false
     emax = emax * unit(lattice.energy)
@@ -345,7 +355,7 @@ function MC_random_walk!(n_steps::Int,
         proposed_lattice = deepcopy(current_lattice)
 
         lattice_random_walk!(proposed_lattice)
-        
+
         perturbation_energy = energy_perturb * (rand() - 0.5) * unit(lattice.energy)
         proposed_energy = interacting_energy(proposed_lattice, h) + perturbation_energy
 
@@ -359,7 +369,7 @@ function MC_random_walk!(n_steps::Int,
             accept_this_walker = true
         end
     end
-    return accept_this_walker, n_accept/n_steps, lattice
+    return accept_this_walker, n_accept / n_steps, lattice
 end
 
 """
@@ -378,12 +388,12 @@ Generate a new sample for the lattice system.
 - `lattice::LatticeWalker`: The updated walker.
 
 """
-function MC_new_sample!(lattice::LatticeWalker{C},
-                        h::ClassicalHamiltonian,
-                        emax::Float64;
-                        energy_perturb::Float64=0.0,
-                        ) where C
-
+function MC_new_sample!(
+    lattice::LatticeWalker{C},
+    h::ClassicalHamiltonian,
+    emax::Float64;
+    energy_perturb::Float64=0.0,
+) where {C}
     accept_this_walker = false
     emax = emax * unit(lattice.energy)
 
@@ -422,13 +432,13 @@ Perform a Monte Carlo rejection sampling on the lattice system.
 - `lattice::LatticeWalker`: The updated walker.
 
 """
-function MC_rejection_sampling!(lattice::LatticeWalker{C},
-                        h::ClassicalHamiltonian,
-                        emax::Float64;
-                        energy_perturb::Float64=0.0,
-                        max_iter::Int = 10_000,
-                        ) where C
-
+function MC_rejection_sampling!(
+    lattice::LatticeWalker{C},
+    h::ClassicalHamiltonian,
+    emax::Float64;
+    energy_perturb::Float64=0.0,
+    max_iter::Int=10_000,
+) where {C}
     accept_this_walker = false
     emax = emax * unit(lattice.energy)
 
@@ -438,7 +448,6 @@ function MC_rejection_sampling!(lattice::LatticeWalker{C},
     counter = 0
 
     while current_energy >= emax
-        
         proposed_lattice = deepcopy(current_lattice)
         generate_random_new_lattice_sample!(proposed_lattice)
 
@@ -465,7 +474,6 @@ function MC_rejection_sampling!(lattice::LatticeWalker{C},
     return accept_this_walker, lattice
 end
 
-
 """
     generate_random_new_lattice_sample!(lattice::MLattice{C}) where C
 
@@ -478,7 +486,7 @@ Generate a new random sample for the multi-component lattice system.
 - `lattice::MLattice{C}`: The updated lattice system.
 
 """
-function generate_random_new_lattice_sample!(lattice::MLattice{C}) where C
+function generate_random_new_lattice_sample!(lattice::MLattice{C}) where {C}
     occupancy = occupied_site_count(lattice)
     # flush occupancy
     for i in eachindex(lattice.components)
@@ -490,7 +498,7 @@ function generate_random_new_lattice_sample!(lattice::MLattice{C}) where C
     # faster than shuffling a list of components
     unoccupied = collect(1:num_sites(lattice))
     for i in eachindex(lattice.components)
-        samples = sample(unoccupied, occupancy[i], replace=false, ordered=true)
+        samples = sample(unoccupied, occupancy[i]; replace=false, ordered=true)
         for j in samples
             lattice.components[i][j] = true
             deleteat!(unoccupied, findfirst(isequal(j), unoccupied))
@@ -508,7 +516,7 @@ function generate_random_new_lattice_sample!(lattice::SLattice)
     number_occupied_sites = sum(lattice.components[1])
     # flush occupancy
     lattice.components[1] .= false
-    for i in sample(eachindex(lattice.components[1]), number_occupied_sites, replace=false)
+    for i in sample(eachindex(lattice.components[1]), number_occupied_sites; replace=false)
         lattice.components[1][i] = true
     end
     return lattice
@@ -532,8 +540,8 @@ function lattice_random_walk!(lattice::SLattice)
     # propose a swap in occupation state (only if it maintains constant N)
     # proposed_lattice = deepcopy(lattice)
     if lattice.components[1][hop_from] != lattice.components[1][hop_to]
-        lattice.components[1][hop_from], lattice.components[1][hop_to] = 
-        lattice.components[1][hop_to], lattice.components[1][hop_from]
+        lattice.components[1][hop_from], lattice.components[1][hop_to] = lattice.components[1][hop_to],
+        lattice.components[1][hop_from]
     end
     return lattice
 end
@@ -557,7 +565,7 @@ function lattice_random_walk!(lattice::MLattice{C,G}) where {C,G}
     hop_to::Int = rand(eachindex(lattice.components[picked_comp]))
 
     # println("hop from: $hop_from, hop to: $hop_to, comp: $comp") # debug
-    
+
     # case 1: occupied/unoccupied swap
     is_occupied_from::Bool = any([lattice.components[comp][hop_from] for comp in 1:C])
     is_occupied_to::Bool = any([lattice.components[comp][hop_to] for comp in 1:C])
@@ -565,7 +573,7 @@ function lattice_random_walk!(lattice::MLattice{C,G}) where {C,G}
     if is_occupied_from != is_occupied_to # only swap if the occupation state changes
         # swap the occupation state of the sites
         return swap_empty_occupied_sites!(lattice, hop_from, hop_to)
-    # case 2: both sites occupied, swap components
+        # case 2: both sites occupied, swap components
     elseif is_occupied_from && is_occupied_to
         return swap_occupied_sites_across_components!(lattice, hop_from, hop_to)
     end
@@ -585,12 +593,12 @@ Swap the occupation state of two sites in the lattice of any component.
 # Returns
 - `lattice::MLattice{C,G}`: The updated lattice after the swap.
 """
-function swap_empty_occupied_sites!(lattice::MLattice{C,G}, 
-                                     hop_from::Int, 
-                                     hop_to::Int) where {C,G}
+function swap_empty_occupied_sites!(
+    lattice::MLattice{C,G}, hop_from::Int, hop_to::Int
+) where {C,G}
     for comp::Int in 1:C
-        lattice.components[comp][hop_from], lattice.components[comp][hop_to] = 
-        lattice.components[comp][hop_to], lattice.components[comp][hop_from]
+        lattice.components[comp][hop_from], lattice.components[comp][hop_to] = lattice.components[comp][hop_to],
+        lattice.components[comp][hop_from]
     end
     return lattice
 end
@@ -604,12 +612,16 @@ Swap the occupation state of two sites across different components in the lattic
 # Returns
 - `lattice::MLattice{C,G}`: The updated lattice after the swap.
 """
-function swap_occupied_sites_across_components!(lattice::MLattice{C,G}, 
-                                     hop_from::Int, 
-                                     hop_to::Int) where {C,G}
+function swap_occupied_sites_across_components!(
+    lattice::MLattice{C,G}, hop_from::Int, hop_to::Int
+) where {C,G}
     # find out which components are occupied at the sites
-    comp_from::Int = findfirst(isequal(true), [lattice.components[comp][hop_from] for comp in 1:C])
-    comp_to::Int = findfirst(isequal(true), [lattice.components[comp][hop_to] for comp in 1:C])
+    comp_from::Int = findfirst(
+        isequal(true), [lattice.components[comp][hop_from] for comp in 1:C]
+    )
+    comp_to::Int = findfirst(
+        isequal(true), [lattice.components[comp][hop_to] for comp in 1:C]
+    )
     if comp_from != comp_to # only swap if the components are different
         # first, unoccupy the site at comp_from
         lattice.components[comp_from][hop_from] = !lattice.components[comp_from][hop_from]

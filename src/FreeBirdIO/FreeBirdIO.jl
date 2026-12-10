@@ -41,7 +41,7 @@ Set the periodic boundary conditions for a system of atoms.
 
 """
 function set_pbc(at::Atoms, pbc::Vector{Bool})
-    return FlexibleSystem(at, periodicity=Tuple(pbc))
+    return FlexibleSystem(at; periodicity=Tuple(pbc))
 end
 
 """
@@ -59,15 +59,27 @@ Converts a `FlexibleSystem` object to an `AtomWalker` object.
 """
 function convert_system_to_walker(at::FlexibleSystem, resume::Bool)
     data = at.data
-    energy = (haskey(data, :energy) && resume) ? data[:energy]*u"eV" : 0.0u"eV"
-    iter = (haskey(data, :iter) && resume && data[:iter]>=0) ? data[:iter] : 0
-    list_num_par = (haskey(data, :list_num_par) && resume) ? data[:list_num_par] : [length(at)]
+    energy = (haskey(data, :energy) && resume) ? data[:energy] * u"eV" : 0.0u"eV"
+    iter = (haskey(data, :iter) && resume && data[:iter] >= 0) ? data[:iter] : 0
+    list_num_par =
+        (haskey(data, :list_num_par) && resume) ? data[:list_num_par] : [length(at)]
     C = length(list_num_par)
     frozen = (haskey(data, :frozen) && resume) ? data[:frozen] : zeros(Bool, C)
-    e_frozen = (haskey(data, :energy_frozen_part) && resume) ? data[:energy_frozen_part]*u"eV" : 0.0u"eV"
-    new_list = [Atom(atomic_symbol(i),position(i)) for i in at.particles]
+    e_frozen = if (haskey(data, :energy_frozen_part) && resume)
+        data[:energy_frozen_part] * u"eV"
+    else
+        0.0u"eV"
+    end
+    new_list = [Atom(atomic_symbol(i), position(i)) for i in at.particles]
     at = FastSystem(new_list, cell_vectors(at), periodicity(at))
-    return AtomWalker{C}(at; energy=energy, iter=iter, list_num_par=list_num_par, frozen=[frozen...], energy_frozen_part=e_frozen)
+    return AtomWalker{C}(
+        at;
+        energy=energy,
+        iter=iter,
+        list_num_par=list_num_par,
+        frozen=[frozen...],
+        energy_frozen_part=e_frozen,
+    )
 end
 
 """
@@ -103,7 +115,7 @@ Reads a single configuration from the specified file.
 """
 function read_single_config(filename::String; pbc::String="TTT")
     pbc = [pbc[1] == 'T', pbc[2] == 'T', pbc[3] == 'T']
-    read_single_config(filename, pbc)
+    return read_single_config(filename, pbc)
 end
 
 """
@@ -139,7 +151,7 @@ Reads configurations from a file.
 """
 function read_configs(filename::String; pbc::String="TTT")
     pbc = [pbc[1] == 'T', pbc[2] == 'T', pbc[3] == 'T']
-    read_configs(filename, pbc)
+    return read_configs(filename, pbc)
 end
 
 """
@@ -158,7 +170,7 @@ Reads a single walker from the specified file.
 """
 function read_single_walker(filename::String; pbc::String="TTT", resume::Bool=true)
     at = read_single_config(filename; pbc=pbc)
-    return convert_system_to_walker(at, resume)    
+    return convert_system_to_walker(at, resume)
 end
 
 """
@@ -199,7 +211,14 @@ function convert_walker_to_system(at::AtomWalker)
     num = join(at.list_num_par, ",")
     frozen = join(at.frozen, ",")
     e_frozen = at.energy_frozen_part.val
-    return AbstractSystem(config; energy=energy, iter=iter, list_num_par=num, frozen=frozen, energy_frozen_part=e_frozen)
+    return AbstractSystem(
+        config;
+        energy=energy,
+        iter=iter,
+        list_num_par=num,
+        frozen=frozen,
+        energy_frozen_part=e_frozen,
+    )
 end
 
 """
@@ -207,9 +226,9 @@ end
 
 Append an `AtomWalker` object to a file.
 """
-function append_walker(filename::String, at::AtomWalker{C}) where C
+function append_walker(filename::String, at::AtomWalker{C}) where {C}
     sys = convert_walker_to_system(at)
-    write_frame(filename, ExtXYZ.write_dict(Atoms(sys)), append=true)
+    return write_frame(filename, ExtXYZ.write_dict(Atoms(sys)); append=true)
 end
 
 """
@@ -228,8 +247,8 @@ will be used for the new system.
 
 """
 function append_system(ats1::FlexibleSystem, ats2::FlexibleSystem)
-    new_list = [Atom(atomic_symbol(i),position(i)) for i in ats1.particles]
-    append!(new_list,[Atom(atomic_symbol(i),position(i)) for i in ats2.particles])
+    new_list = [Atom(atomic_symbol(i), position(i)) for i in ats1.particles]
+    append!(new_list, [Atom(atomic_symbol(i), position(i)) for i in ats2.particles])
     return FastSystem(new_list, cell_vectors(ats1), periodicity(ats1))
 end
 
@@ -244,7 +263,7 @@ will be used for the new systems.
 # Returns
 - `configs`: A vector of `FastSystem` objects containing the appended systems.
 """
-function append_system(ats1::FlexibleSystem, ats2::Vector{T}) where T
+function append_system(ats1::FlexibleSystem, ats2::Vector{T}) where {T}
     configs = Vector{FastSystem}(undef, length(ats2))
     Threads.@threads for i in eachindex(ats2)
         configs[i] = append_system(ats1, ats2[i])
@@ -264,7 +283,7 @@ Write a single AtomWalker object to a file.
 """
 function write_single_walker(filename::String, at::AtomWalker)
     flex = convert_walker_to_system(at)
-    save_system(filename::String, flex)
+    return save_system(filename::String, flex)
 end
 
 """
@@ -277,9 +296,9 @@ Write a collection of `AtomWalker` objects to a file.
 - `ats::Vector{AtomWalker}`: The collection of `AtomWalker` objects to write.
 
 """
-function write_walkers(filename::String, ats::Vector{AtomWalker{C}}) where C
+function write_walkers(filename::String, ats::Vector{AtomWalker{C}}) where {C}
     flex = convert_walker_to_system.(ats)
-    save_trajectory(filename::String, flex)
+    return save_trajectory(filename::String, flex)
 end
 
 """
@@ -292,16 +311,18 @@ Write a collection of `LatticeWalker` objects to a file.
 - `ats::Vector{LatticeWalker}`: The collection of `LatticeWalker` objects to write.
 
 """
-function write_walkers(filename::String, ats::Vector{LatticeWalker{C}}; append=false) where C
+function write_walkers(
+    filename::String, ats::Vector{LatticeWalker{C}}; append=false
+) where {C}
     occupancies = [at.configuration.components for at in ats]
     energies = [at.energy.val for at in ats]
     iter = [at.iter for at in ats]
-    df = DataFrame(iter=iter, energy=energies, configuration=occupancies)
-    CSV.write(filename, df; append=append)
+    df = DataFrame(; iter=iter, energy=energies, configuration=occupancies)
+    return CSV.write(filename, df; append=append)
 end
 
-function append_walker(filename::String, at::LatticeWalker{C}) where C
-    write_walkers(filename, [at]; append=true)
+function append_walker(filename::String, at::LatticeWalker{C}) where {C}
+    return write_walkers(filename, [at]; append=true)
 end
 
 """
@@ -347,8 +368,15 @@ function extract_free_par(walker::AtomWalker)
             end
         end
     end
-    fast = FastSystem(free_part, cell_vectors(walker.configuration), periodicity(walker.configuration))
-    return AtomWalker{length(free_indices)}(fast;list_num_par = free_indices, energy = walker.energy - walker.energy_frozen_part, iter = walker.iter)
+    fast = FastSystem(
+        free_part, cell_vectors(walker.configuration), periodicity(walker.configuration)
+    )
+    return AtomWalker{length(free_indices)}(
+        fast;
+        list_num_par=free_indices,
+        energy=walker.energy - walker.energy_frozen_part,
+        iter=walker.iter,
+    )
 end
 
 """
@@ -365,13 +393,18 @@ Generate a random starting configuration for a system of particles.
 - `FastSystem`: A FastSystem object representing the generated system.
 
 """
-function generate_random_starting_config(volume_per_particle::Float64, num_particle::Int; particle_type::Symbol=:H)
+function generate_random_starting_config(
+    volume_per_particle::Float64, num_particle::Int; particle_type::Symbol=:H
+)
     # generate random starting configuration
     total_volume = volume_per_particle * num_particle
-    box_length = total_volume^(1/3)
+    box_length = total_volume^(1 / 3)
     box = [[box_length, 0.0, 0.0], [0.0, box_length, 0.0], [0.0, 0.0, box_length]]u"Å"
     boundary_conditions = (false, false, false)
-    list_of_atoms = [particle_type => [rand(), rand(), rand()] .* box_length * u"Å" for _ in 1:num_particle]
+    list_of_atoms = [
+        particle_type => [rand(), rand(), rand()] .* box_length * u"Å" for
+        _ in 1:num_particle
+    ]
     system = atomic_system(list_of_atoms, box, boundary_conditions)
     return FastSystem(system)
 end
@@ -390,17 +423,24 @@ Generate a random starting configuration for a system of particles with multiple
 - `FastSystem`: A FastSystem object representing the generated system.
 
 """
-function generate_multi_type_random_starting_config(volume_per_particle::Float64, num_particle::Vector{Int}; particle_types::Vector{Symbol}=[Symbol(:H), Symbol(:O)])
+function generate_multi_type_random_starting_config(
+    volume_per_particle::Float64,
+    num_particle::Vector{Int};
+    particle_types::Vector{Symbol}=[Symbol(:H), Symbol(:O)],
+)
     num_types = length(num_particle)
     total_num_particle = sum(num_particle)
     total_volume = volume_per_particle * total_num_particle
-    box_length = total_volume^(1/3)
+    box_length = total_volume^(1 / 3)
     box = [[box_length, 0.0, 0.0], [0.0, box_length, 0.0], [0.0, 0.0, box_length]]u"Å"
     boundary_conditions = (false, false, false)
     list_of_atoms = []
     for i in 1:num_types
         for _ in 1:num_particle[i]
-            push!(list_of_atoms, particle_types[i] => [rand(), rand(), rand()] .* box_length * u"Å")
+            push!(
+                list_of_atoms,
+                particle_types[i] => [rand(), rand(), rand()] .* box_length * u"Å",
+            )
         end
     end
     flex = atomic_system(list_of_atoms, box, boundary_conditions)
@@ -422,10 +462,18 @@ Generate initial configurations for a given number of walkers.
 An array of initial configurations for each walker.
 
 """
-function generate_initial_configs(num_walkers::Int, volume_per_particle::Float64, num_particle::Int; particle_type::Symbol=:H)
-    [generate_random_starting_config(volume_per_particle, num_particle; particle_type=particle_type) for _ in 1:num_walkers]
+function generate_initial_configs(
+    num_walkers::Int,
+    volume_per_particle::Float64,
+    num_particle::Int;
+    particle_type::Symbol=:H,
+)
+    return [
+        generate_random_starting_config(
+            volume_per_particle, num_particle; particle_type=particle_type
+        ) for _ in 1:num_walkers
+    ]
 end
-
 
 """
     generate_initial_configs(num_walkers::Int, volume_per_particle::Float64, num_particle::Vector{Int}; particle_types::Vector{Symbol}=[Symbol(:H), Symbol(:O)])
@@ -438,8 +486,17 @@ Generate initial configurations for a given number of walkers with multiple part
 # Returns
 An array of initial configurations for each walker, where each configuration contains particles of the specified types.
 """
-function generate_initial_configs(num_walkers::Int, volume_per_particle::Float64, num_particle::Vector{Int}; particle_types::Vector{Symbol}=[Symbol(:H), Symbol(:O)])
-    [generate_multi_type_random_starting_config(volume_per_particle, num_particle; particle_types=particle_types) for _ in 1:num_walkers]
+function generate_initial_configs(
+    num_walkers::Int,
+    volume_per_particle::Float64,
+    num_particle::Vector{Int};
+    particle_types::Vector{Symbol}=[Symbol(:H), Symbol(:O)],
+)
+    return [
+        generate_multi_type_random_starting_config(
+            volume_per_particle, num_particle; particle_types=particle_types
+        ) for _ in 1:num_walkers
+    ]
 end
 
 end # module

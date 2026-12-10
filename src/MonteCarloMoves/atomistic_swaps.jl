@@ -11,9 +11,10 @@ Swap the positions of two atoms in the `AtomWalker`.
 # Returns
 - `at::AtomWalker{C}`: The updated `AtomWalker`.
 """
-function two_atoms_swap!(at::AtomWalker{C}, ind1, ind2) where C
+function two_atoms_swap!(at::AtomWalker{C}, ind1, ind2) where {C}
     config = at.configuration
-    config.position[ind1], config.position[ind2] = config.position[ind2], config.position[ind1]
+    config.position[ind1], config.position[ind2] = config.position[ind2],
+    config.position[ind1]
     return at
 end
 
@@ -33,21 +34,21 @@ Perform a Monte Carlo random swap of two atoms in the `AtomWalker`. Only works w
 - `accept_rate::Float64`: The acceptance rate of the random walk.
 - `at::AtomWalker{C}`: The updated `AtomWalker`.
 """
-function MC_random_swap!(n_steps::Int, 
-                         at::AtomWalker{C}, 
-                         lj::LennardJonesParameterSets, 
-                         emax::typeof(0.0u"eV")
-                         ) where C
+function MC_random_swap!(
+    n_steps::Int, at::AtomWalker{C}, lj::LennardJonesParameterSets, emax::typeof(0.0u"eV")
+) where {C}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
         config = at.configuration
         free_comp = free_component_index(at)
-        comp1, comp2 = sample(free_comp, 2, replace=false)
+        comp1, comp2 = sample(free_comp, 2; replace=false)
         ind1 = rand(comp1)
         ind2 = rand(comp2)
         two_atoms_swap!(at, ind1, ind2)
-        energy = interacting_energy(config, lj, at.list_num_par, at.frozen) + at.energy_frozen_part
+        energy =
+            interacting_energy(config, lj, at.list_num_par, at.frozen) +
+            at.energy_frozen_part
         if energy >= emax
             # reject the move, revert to original position
             two_atoms_swap!(at, ind1, ind2) # swap again to go back
@@ -58,5 +59,5 @@ function MC_random_swap!(n_steps::Int,
             accept_this_walker = true
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end

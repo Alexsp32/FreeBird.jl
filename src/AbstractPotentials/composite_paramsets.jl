@@ -14,9 +14,13 @@ struct CompositeParameterSets{C,P} <: MultiComponentPotential where {C,P}
     param_sets::Matrix{P}
     function CompositeParameterSets{C}(param_sets::Matrix{P}) where {C,P}
         if size(param_sets) != (C, C)
-            throw(ArgumentError("The size of the matrix is not compatible with the number of components."))
+            throw(
+                ArgumentError(
+                    "The size of the matrix is not compatible with the number of components.",
+                ),
+            )
         end
-        new{C,P}(param_sets)
+        return new{C,P}(param_sets)
     end
 end
 
@@ -29,7 +33,9 @@ function Base.show(io::IO, ps::CompositeParameterSets{C,P}) where {C,P}
     end
 end
 
-function Base.:(==)(cps1::CompositeParameterSets{C,P}, cps2::CompositeParameterSets{C,P}) where {C,P}
+function Base.:(==)(
+    cps1::CompositeParameterSets{C,P}, cps2::CompositeParameterSets{C,P}
+) where {C,P}
     return cps1.param_sets == cps2.param_sets
 end
 
@@ -77,7 +83,7 @@ CompositeParameterSets{3,LJParameters}(param_sets::3x3 Matrix):
     param_sets[3, 3] : LJParameters(33.0 eV, 1.0 Å, Inf, 0.0 eV)
 ```
 """
-function CompositeParameterSets(c::Int, ps::Vector{P}) where {P <: SingleComponentPotential}
+function CompositeParameterSets(c::Int, ps::Vector{P}) where {P<:SingleComponentPotential}
     if length(ps) == c^2
         # If the number of LJParameters sets is equal to the number 
         # of elements in the matrix, then assume that Vector{LJParameters} 
@@ -86,7 +92,7 @@ function CompositeParameterSets(c::Int, ps::Vector{P}) where {P <: SingleCompone
         $length(ps) sets of parameters, a $c x $c matrix is constructed. If this
         was not your intention, please check the documentation or raise an issue."
         return CompositeParameterSets{c}(reshape(ps, c, c))
-    elseif length(ps) == c*(c+1)/2
+    elseif length(ps) == c * (c + 1) / 2
         # If the number of LJParameters sets is equal to the number
         # of elements in the upper triangular part of the matrix, then
         # construct the full matrix from the upper triangular part.
@@ -97,15 +103,19 @@ function CompositeParameterSets(c::Int, ps::Vector{P}) where {P <: SingleCompone
         k = 1
         for i in 1:c
             for j in i:c
-            psmatrix[i, j] = ps[k]
-            if i != j
-                psmatrix[j, i] = ps[k]
-            end
-            k += 1
+                psmatrix[i, j] = ps[k]
+                if i != j
+                    psmatrix[j, i] = ps[k]
+                end
+                k += 1
             end
         end
         return CompositeParameterSets{c}(psmatrix)
     else
-        throw(ArgumentError("the number of parameter sets is not compatible with the number of components."))
+        throw(
+            ArgumentError(
+                "the number of parameter sets is not compatible with the number of components.",
+            ),
+        )
     end
 end

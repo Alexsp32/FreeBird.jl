@@ -15,8 +15,8 @@ Split the system into components based on the number of particles in each compon
 """
 function split_components(at::AbstractSystem, list_num_par::Vector{Int})
     components = Array{FastSystem}(undef, length(list_num_par))
-    comp_cut = vcat([0],cumsum(list_num_par))
-    comp_split = [comp_cut[i]+1:comp_cut[i+1] for i in 1:length(list_num_par)]
+    comp_cut = vcat([0], cumsum(list_num_par))
+    comp_split = [(comp_cut[i] + 1):comp_cut[i + 1] for i in 1:length(list_num_par)]
     for i in 1:length(list_num_par)
         new_list = empty([Symbol(atomic_symbol(at[1])) => position(at[1])])
         pos = position(at, comp_split[i])
@@ -29,7 +29,6 @@ function split_components(at::AbstractSystem, list_num_par::Vector{Int})
     end
     return components
 end
-
 
 """
     split_components_by_chemical_species(at::AbstractSystem)
@@ -79,8 +78,11 @@ function split_components_by_chemical_species(at::AbstractSystem)
     components = Array{FastSystem}(undef, length(species))
     for i in 1:length(species)
         new_list = empty([Symbol(atomic_symbol(at[1])) => position(at[1])])
-        pos = position(at, findall(x->x==species[i],list_species))
-        symbols = [Symbol(atomic_symbol(at[i])) for i in findall(x->x==species[i],list_species)]
+        pos = position(at, findall(x -> x == species[i], list_species))
+        symbols = [
+            Symbol(atomic_symbol(at[i])) for
+            i in findall(x -> x == species[i], list_species)
+        ]
         for i in 1:length(pos)
             push!(new_list, symbols[i] => pos[i])
         end
@@ -103,9 +105,17 @@ Check that the number of components matches the length of the list of number of 
 """
 function check_num_components(C::Int, list_num_par::Vector{Int}, frozen::Vector{Bool})
     if length(list_num_par) != C
-        throw(ArgumentError("The number of components does not match the length of the list of number of particles."))
+        throw(
+            ArgumentError(
+                "The number of components does not match the length of the list of number of particles.",
+            ),
+        )
     elseif length(frozen) != C
-        throw(ArgumentError("The number of components does not match the length of the list of frozen particles."))
+        throw(
+            ArgumentError(
+                "The number of components does not match the length of the list of frozen particles.",
+            ),
+        )
     end
 end
 
@@ -160,26 +170,36 @@ function sort_components_by_atomic_number(at::AbstractSystem; merge_same_species
     new_list = empty([Symbol(atomic_symbol(at[1])) => position(at[1])])
     if merge_same_species
         species = sort!(unique(list_species))
-        list_num_par = [count(x->x==s, list_species) for s in species]
+        list_num_par = [count(x -> x == s, list_species) for s in species]
     elseif !merge_same_species
-        species = [list_species[1]; [list_species[i] for i in 2:length(list_species) if list_species[i] != list_species[i-1]]]
+        species = [
+            list_species[1];
+            [
+                list_species[i] for
+                i in 2:length(list_species) if list_species[i] != list_species[i - 1]
+            ]
+        ]
         list_num_par = Vector{Int64}()
         i = 1
         while i <= length(list_species)
             count = 1
-            while i + count <= length(list_species) && list_species[i] == list_species[i + count]
+            while i + count <= length(list_species) &&
+                  list_species[i] == list_species[i + count]
                 count += 1
             end
             push!(list_num_par, count)
             i += count
         end
-        zipped = sort!(collect(zip(species, list_num_par)), by=first)
+        zipped = sort!(collect(zip(species, list_num_par)); by=first)
         list_num_par = [x[2] for x in zipped]
         species = unique([x[1] for x in zipped])
     end
     for i in 1:length(species)
-        pos = position(at, findall(x->x==species[i],list_species))
-        symbols = [Symbol(atomic_symbol(at[i])) for i in findall(x->x==species[i],list_species)]
+        pos = position(at, findall(x -> x == species[i], list_species))
+        symbols = [
+            Symbol(atomic_symbol(at[i])) for
+            i in findall(x -> x == species[i], list_species)
+        ]
         for i in 1:length(pos)
             push!(new_list, symbols[i] => pos[i])
         end

@@ -17,15 +17,15 @@ Compute the nearest and next-nearest neighbors for each atom in a 3D lattice.
 
 """
 
-function compute_neighbors(supercell_lattice_vectors::Matrix{Float64}, 
-                           positions::Matrix{Float64}, 
-                           periodicity::Tuple{Bool, Bool, Bool}, 
-                           cutoff_radii::Vector{Float64}
-                           )
-                           
+function compute_neighbors(
+    supercell_lattice_vectors::Matrix{Float64},
+    positions::Matrix{Float64},
+    periodicity::Tuple{Bool,Bool,Bool},
+    cutoff_radii::Vector{Float64},
+)
     neighbors = Vector{Vector{Vector{Int}}}(undef, size(positions, 1))
     num_atoms = size(positions, 1)
-    
+
     # Compute reciprocal lattice vectors for minimum image convention
     a1 = supercell_lattice_vectors[:, 1]
     a2 = supercell_lattice_vectors[:, 2]
@@ -40,7 +40,7 @@ function compute_neighbors(supercell_lattice_vectors::Matrix{Float64},
             push!(nth_neighbors, Int[])
         end
         pos_i = positions[i, :]
-        
+
         for j in 1:num_atoms
             if i != j
                 pos_j = positions[j, :]
@@ -51,13 +51,13 @@ function compute_neighbors(supercell_lattice_vectors::Matrix{Float64},
                 # Apply minimum image convention using reciprocal lattice vectors
                 dr = [dx, dy, dz]
                 fractional_dr = reciprocal_lattice_vectors * dr
-                
+
                 for k in 1:3
                     if periodicity[k]
                         fractional_dr[k] -= round(fractional_dr[k])
                     end
                 end
-                
+
                 dr = supercell_lattice_vectors * fractional_dr
 
                 distance = norm(dr)
@@ -66,16 +66,14 @@ function compute_neighbors(supercell_lattice_vectors::Matrix{Float64},
                     if distance <= cutoff_radii[i]
                         push!(nth_neighbors[i], j)
                         break
-                    end 
+                    end
                 end
-
-
             end
         end
-        
+
         neighbors[i] = nth_neighbors
     end
-    
+
     return neighbors
 end
 
@@ -93,13 +91,17 @@ Compute the positions of atoms in a 3D lattice.
 - `positions::Matrix{Float64}`: The positions of the atoms in the supercell.
 
 """
-function lattice_positions(lattice_vectors::Matrix{Float64}, 
-                           basis::Vector{Tuple{Float64, Float64, Float64}}, 
-                           supercell_dimensions::Tuple{Int64, Int64, Int64},
-                           )
-
+function lattice_positions(
+    lattice_vectors::Matrix{Float64},
+    basis::Vector{Tuple{Float64,Float64,Float64}},
+    supercell_dimensions::Tuple{Int64,Int64,Int64},
+)
     num_basis_sites = length(basis)
-    num_supercell_sites = supercell_dimensions[1] * supercell_dimensions[2] * supercell_dimensions[3] * num_basis_sites
+    num_supercell_sites =
+        supercell_dimensions[1] *
+        supercell_dimensions[2] *
+        supercell_dimensions[3] *
+        num_basis_sites
 
     a1, a2, a3 = [lattice_vectors[:, i] for i in 1:3]
 
@@ -120,7 +122,7 @@ function lattice_positions(lattice_vectors::Matrix{Float64},
             end
         end
     end
-    
+
     return positions
 end
 
@@ -142,8 +144,6 @@ abstract type TriangularLattice <: LatticeGeometry end
 abstract type GenericLattice <: LatticeGeometry end
 
 abstract type AbstractLattice end
-
-
 
 """
     mutable struct MLattice{C,G}
@@ -209,9 +209,9 @@ nearest to equal components otherwise. If `adsorptions` is `:full`, all sites ar
 mutable struct MLattice{C,G} <: AbstractLattice
     lattice_vectors::Matrix{Float64}
     positions::Matrix{Float64}
-    basis::Vector{Tuple{Float64, Float64, Float64}}
-    supercell_dimensions::Tuple{Int64, Int64, Int64}
-    periodicity::Tuple{Bool, Bool, Bool}
+    basis::Vector{Tuple{Float64,Float64,Float64}}
+    supercell_dimensions::Tuple{Int64,Int64,Int64}
+    periodicity::Tuple{Bool,Bool,Bool}
     cutoff_radii::Vector{Float64}
     components::Vector{Vector{Bool}}
     neighbors::Vector{Vector{Vector{Int}}}
@@ -219,26 +219,42 @@ mutable struct MLattice{C,G} <: AbstractLattice
 
     function MLattice{C,G}(
         lattice_vectors::Matrix{Float64},
-        basis::Vector{Tuple{Float64, Float64, Float64}},
-        supercell_dimensions::Tuple{Int64, Int64, Int64},
-        periodicity::Tuple{Bool, Bool, Bool},
+        basis::Vector{Tuple{Float64,Float64,Float64}},
+        supercell_dimensions::Tuple{Int64,Int64,Int64},
+        periodicity::Tuple{Bool,Bool,Bool},
         cutoff_radii::Vector{Float64},
         components::Vector{Vector{Bool}},
         adsorptions::Vector{Bool},
     ) where {C,G}
-
         num_components = length(components)
 
         if num_components != C
-            throw(ArgumentError("For a $C-component system, got $num_components components!"))
+            throw(
+                ArgumentError("For a $C-component system, got $num_components components!")
+            )
         end
 
         positions = lattice_positions(lattice_vectors, basis, supercell_dimensions)
 
-        supercell_lattice_vectors = lattice_vectors * Diagonal([supercell_dimensions[1], supercell_dimensions[2], supercell_dimensions[3]])
-        neighbors = compute_neighbors(supercell_lattice_vectors, positions, periodicity, cutoff_radii)
-        
-        return new{C,G}(lattice_vectors, positions, basis, supercell_dimensions, periodicity, cutoff_radii, components, neighbors, adsorptions)
+        supercell_lattice_vectors =
+            lattice_vectors * Diagonal([
+                supercell_dimensions[1], supercell_dimensions[2], supercell_dimensions[3]
+            ])
+        neighbors = compute_neighbors(
+            supercell_lattice_vectors, positions, periodicity, cutoff_radii
+        )
+
+        return new{C,G}(
+            lattice_vectors,
+            positions,
+            basis,
+            supercell_dimensions,
+            periodicity,
+            cutoff_radii,
+            components,
+            neighbors,
+            adsorptions,
+        )
     end
 end
 
@@ -266,7 +282,7 @@ function split_into_subarrays(arr::AbstractVector, N::Int)
     for i in 1:N
         # Determine the size of the current subarray
         current_size = base_size + (i <= remainder ? 1 : 0)
-        push!(subarrays, arr[idx:idx + current_size - 1])
+        push!(subarrays, arr[idx:(idx + current_size - 1)])
         idx += current_size
     end
 
@@ -294,11 +310,13 @@ Setup the components and adsorptions for a lattice.
 - `lattice_adsorptions::Vector{Bool}`: The adsorption sites on the lattice.
 
 """
-function mlattice_setup(C::Int, 
-                        basis::Vector{Tuple{Float64,Float64,Float64}},
-                        supercell_dimensions::Tuple{Int64,Int64,Int64},
-                        components::Union{Vector{Vector{Int64}},Vector{Vector{Bool}},Symbol},
-                        adsorptions::Union{Vector{Int},Vector{Bool},Symbol})
+function mlattice_setup(
+    C::Int,
+    basis::Vector{Tuple{Float64,Float64,Float64}},
+    supercell_dimensions::Tuple{Int64,Int64,Int64},
+    components::Union{Vector{Vector{Int64}},Vector{Vector{Bool}},Symbol},
+    adsorptions::Union{Vector{Int},Vector{Bool},Symbol},
+)
     dim = prod(supercell_dimensions) * length(basis)
     lattice_adsorptions = zeros(Bool, dim)
 
@@ -313,10 +331,13 @@ function mlattice_setup(C::Int,
     elseif adsorptions isa Vector{Bool}
         lattice_adsorptions = adsorptions
     else
-        throw(ArgumentError("Adsorptions must be a vector of integers/booleans, or a supported symbol!"))
+        throw(
+            ArgumentError(
+                "Adsorptions must be a vector of integers/booleans, or a supported symbol!"
+            ),
+        )
     end
 
-    
     if components == :equal
         lattice_comp = Vector{Vector{Bool}}(undef, C)
         comps = split_into_subarrays(1:dim, C)
@@ -337,46 +358,71 @@ function mlattice_setup(C::Int,
     elseif components isa Vector{Vector{Bool}}
         lattice_comp = components
     else
-        throw(ArgumentError("components must be a vector of integers/booleans, or a supported symbol!"))
+        throw(
+            ArgumentError(
+                "components must be a vector of integers/booleans, or a supported symbol!"
+            ),
+        )
     end
 
     return lattice_comp, lattice_adsorptions
 end
 
-function MLattice{C,SquareLattice}(; lattice_constant::Float64=1.0,
-                                    basis::Vector{Tuple{Float64,Float64,Float64}}=[(0.0, 0.0, 0.0)],
-                                    supercell_dimensions::Tuple{Int64,Int64,Int64}=(4, 4, 1),
-                                    periodicity::Tuple{Bool,Bool,Bool}=(true, true, false),
-                                    cutoff_radii::Vector{Float64}=[1.1, 1.5],
-                                    components::Union{Vector{Vector{Int64}},Vector{Vector{Bool}},Symbol}=:equal,
-                                    adsorptions::Union{Vector{Int},Symbol}=:full,
-                                ) where C
-
+function MLattice{C,SquareLattice}(;
+    lattice_constant::Float64=1.0,
+    basis::Vector{Tuple{Float64,Float64,Float64}}=[(0.0, 0.0, 0.0)],
+    supercell_dimensions::Tuple{Int64,Int64,Int64}=(4, 4, 1),
+    periodicity::Tuple{Bool,Bool,Bool}=(true, true, false),
+    cutoff_radii::Vector{Float64}=[1.1, 1.5],
+    components::Union{Vector{Vector{Int64}},Vector{Vector{Bool}},Symbol}=:equal,
+    adsorptions::Union{Vector{Int},Symbol}=:full,
+) where {C}
     lattice_vectors = [lattice_constant 0.0 0.0; 0.0 lattice_constant 0.0; 0.0 0.0 1.0]
-    lattice_comp, lattice_adsorptions = mlattice_setup(C, basis, supercell_dimensions, components, adsorptions)
+    lattice_comp, lattice_adsorptions = mlattice_setup(
+        C, basis, supercell_dimensions, components, adsorptions
+    )
 
-    return MLattice{C,SquareLattice}(lattice_vectors, basis, supercell_dimensions, periodicity, cutoff_radii, lattice_comp, lattice_adsorptions)
+    return MLattice{C,SquareLattice}(
+        lattice_vectors,
+        basis,
+        supercell_dimensions,
+        periodicity,
+        cutoff_radii,
+        lattice_comp,
+        lattice_adsorptions,
+    )
 end
 
-function MLattice{C,TriangularLattice}(; lattice_constant::Float64=1.0,
-                                        basis::Vector{Tuple{Float64,Float64,Float64}}=[(0.0, 0.0, 0.0),(1/2, sqrt(3)/2, 0.0)],
-                                        supercell_dimensions::Tuple{Int64,Int64,Int64}=(4, 2, 1),
-                                        periodicity::Tuple{Bool,Bool,Bool}=(true, true, false),
-                                        cutoff_radii::Vector{Float64}=[1.1, 1.5],
-                                        components::Union{Vector{Vector{Int64}},Vector{Vector{Bool}},Symbol}=:equal,
-                                        adsorptions::Union{Vector{Int},Symbol}=:full,
-                                    ) where C
+function MLattice{C,TriangularLattice}(;
+    lattice_constant::Float64=1.0,
+    basis::Vector{Tuple{Float64,Float64,Float64}}=[
+        (0.0, 0.0, 0.0), (1 / 2, sqrt(3) / 2, 0.0)
+    ],
+    supercell_dimensions::Tuple{Int64,Int64,Int64}=(4, 2, 1),
+    periodicity::Tuple{Bool,Bool,Bool}=(true, true, false),
+    cutoff_radii::Vector{Float64}=[1.1, 1.5],
+    components::Union{Vector{Vector{Int64}},Vector{Vector{Bool}},Symbol}=:equal,
+    adsorptions::Union{Vector{Int},Symbol}=:full,
+) where {C}
+    lattice_vectors = [
+        lattice_constant 0.0 0.0;
+        0.0 sqrt(3) * lattice_constant 0.0;
+        0.0 0.0 1.0
+    ]
+    lattice_comp, lattice_adsorptions = mlattice_setup(
+        C, basis, supercell_dimensions, components, adsorptions
+    )
 
-    lattice_vectors = [lattice_constant 0.0 0.0; 0.0 sqrt(3)*lattice_constant 0.0; 0.0 0.0 1.0]
-    lattice_comp, lattice_adsorptions = mlattice_setup(C, basis, supercell_dimensions, components, adsorptions)
-
-    return MLattice{C,TriangularLattice}(lattice_vectors, basis, supercell_dimensions, periodicity, cutoff_radii, lattice_comp, lattice_adsorptions)
-    
+    return MLattice{C,TriangularLattice}(
+        lattice_vectors,
+        basis,
+        supercell_dimensions,
+        periodicity,
+        cutoff_radii,
+        lattice_comp,
+        lattice_adsorptions,
+    )
 end
-
-
-
-
 
 const SLattice{G} = MLattice{1,G} # alias for single-component lattices
 
@@ -398,7 +444,7 @@ end
 
 Returns the number of occupied sites in each component of a lattice in an array.
 """
-function occupied_site_count(MLattice::MLattice{C}) where C
+function occupied_site_count(MLattice::MLattice{C}) where {C}
     occupancy = Array{Int}(undef, C)
     for i in eachindex(MLattice.components)
         occupancy[i] = sum(MLattice.components[i])
@@ -422,7 +468,7 @@ LatticeWalker(configuration::AbstractLattice; energy=0.0, iter=0)
 ```
 Create a new `LatticeWalker` with the given configuration and optional energy and iteration number.
 
-"""  
+"""
 mutable struct LatticeWalker{C} <: AbstractWalker
     configuration::AbstractLattice
     energy::typeof(0.0u"eV")
@@ -437,7 +483,7 @@ function Base.show(io::IO, walker::LatticeWalker)
     println(io, "LatticeWalker(")
     println(io, "    configuration: ", walker.configuration)
     println(io, "    energy: ", walker.energy)
-    println(io, "    iter: ", walker.iter, ")")
+    return println(io, "    iter: ", walker.iter, ")")
 end
 
 function Base.show(io::IO, walker::Vector{LatticeWalker})

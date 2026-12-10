@@ -13,7 +13,9 @@ and decreased by 10% if the acceptance rate is below the lower limit of the rang
 # Returns
 - `params::SamplingParameters`: The updated parameters with adjusted step size.
 """
-function adjust_step_size(params::SamplingParameters, rate::Float64; range::Tuple{Float64, Float64}=(0.25, 0.75))
+function adjust_step_size(
+    params::SamplingParameters, rate::Float64; range::Tuple{Float64,Float64}=(0.25, 0.75)
+)
     if rate > range[2] && params.step_size < params.step_size_up
         params.step_size *= 1.1
     elseif rate < range[1] && params.step_size > params.step_size_lo

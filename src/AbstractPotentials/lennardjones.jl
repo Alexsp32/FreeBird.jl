@@ -1,6 +1,5 @@
 abstract type LennardJonesParameterSets{T} <: SingleComponentPotential{T} end
 
-
 """
     struct LJParameters
 
@@ -47,15 +46,16 @@ LJParameters(1.0 eV, 1.0 Å, 3.5, 0.0 eV)
 
 ```
 """
-function LJParameters(;epsilon=1.0, sigma=1.0, cutoff=Inf, shift=true)
-    if isa(shift,Bool) && shift
-        shiftenergy = lj_energy(Float64(epsilon)*u"eV", Float64(sigma)*u"Å", cutoff*Float64(sigma)*u"Å")  
+function LJParameters(; epsilon=1.0, sigma=1.0, cutoff=Inf, shift=true)
+    if isa(shift, Bool) && shift
+        shiftenergy = lj_energy(
+            Float64(epsilon) * u"eV", Float64(sigma) * u"Å", cutoff * Float64(sigma) * u"Å"
+        )
     else
-        shiftenergy = Float64(shift)*u"eV"
+        shiftenergy = Float64(shift) * u"eV"
     end
-    return LJParameters(epsilon*u"eV", sigma*u"Å", cutoff, shiftenergy)
+    return LJParameters(epsilon * u"eV", sigma * u"Å", cutoff, shiftenergy)
 end
-
 
 """
     lj_energy(epsilon::typeof(1.0u"eV"), sigma::typeof(1.0u"Å"), r::typeof(1.0u"Å"))
@@ -84,7 +84,6 @@ function lj_energy(epsilon::typeof(1.0u"eV"), sigma::typeof(1.0u"Å"), r::typeof
     r12 = r6^2
     return 4 * epsilon * (r12 - r6)
 end
-
 
 """
     lj_energy(r::typeof(1.0u"Å"), lj::LJParameters)

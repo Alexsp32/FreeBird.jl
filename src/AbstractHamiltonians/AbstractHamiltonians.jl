@@ -17,7 +17,6 @@ abstract type AbstractHamiltonian end
 
 abstract type ClassicalHamiltonian <: AbstractHamiltonian end
 
-
 """
     struct GenericLatticeHamiltonian{N,U} <: ClassicalHamiltonian
 
@@ -50,30 +49,54 @@ GenericLatticeHamiltonian{2,Quantity{Float64, 𝐋² 𝐌 𝐓⁻², Unitful.Fre
 """
 struct GenericLatticeHamiltonian{N,U} <: ClassicalHamiltonian
     on_site_interaction::U
-    nth_neighbor_interactions::SVector{N, U}
-    function GenericLatticeHamiltonian{N,U}(on_site_interaction::U, nth_neighbor_interactions::Vector{U}) where {N,U}
+    nth_neighbor_interactions::SVector{N,U}
+    function GenericLatticeHamiltonian{N,U}(
+        on_site_interaction::U, nth_neighbor_interactions::Vector{U}
+    ) where {N,U}
         if length(nth_neighbor_interactions) != N
-            throw(ArgumentError("Length of nth_neighbor_interactions must match the number of neighbors"))
+            throw(
+                ArgumentError(
+                    "Length of nth_neighbor_interactions must match the number of neighbors"
+                ),
+            )
         end
-        return new(on_site_interaction, SVector{N, U}(nth_neighbor_interactions))
+        return new(on_site_interaction, SVector{N,U}(nth_neighbor_interactions))
     end
 end
 
-function GenericLatticeHamiltonian(on_site_interaction::U, nth_neighbor_interactions::Vector{U}) where U
-    return GenericLatticeHamiltonian{length(nth_neighbor_interactions),U}(on_site_interaction, nth_neighbor_interactions)
+function GenericLatticeHamiltonian(
+    on_site_interaction::U, nth_neighbor_interactions::Vector{U}
+) where {U}
+    return GenericLatticeHamiltonian{length(nth_neighbor_interactions),U}(
+        on_site_interaction, nth_neighbor_interactions
+    )
 end
 
-function GenericLatticeHamiltonian(on_site_interaction::Float64, nth_neighbor_interactions::Vector{Float64}, energy_units::Unitful.Units)
-    return GenericLatticeHamiltonian{length(nth_neighbor_interactions),typeof(0.0*energy_units)}(on_site_interaction * energy_units, nth_neighbor_interactions * energy_units)
+function GenericLatticeHamiltonian(
+    on_site_interaction::Float64,
+    nth_neighbor_interactions::Vector{Float64},
+    energy_units::Unitful.Units,
+)
+    return GenericLatticeHamiltonian{
+        length(nth_neighbor_interactions),typeof(0.0 * energy_units)
+    }(
+        on_site_interaction * energy_units, nth_neighbor_interactions * energy_units
+    )
 end
 
 function Base.show(io::IO, hamiltonian::GenericLatticeHamiltonian{N,U}) where {N,U}
     println(io, "GenericLatticeHamiltonian{$N,$U}:")
     println(io, "    on_site_interaction:      ", hamiltonian.on_site_interaction)
-    println(io, "    nth_neighbor_interactions: ", [hamiltonian.nth_neighbor_interactions[i].val for i in 1:N], " ", unit(U))
+    return println(
+        io,
+        "    nth_neighbor_interactions: ",
+        [hamiltonian.nth_neighbor_interactions[i].val for i in 1:N],
+        " ",
+        unit(U),
+    )
 end
-    
-    """
+
+"""
         struct MLatticeHamiltonian{C,N,U} <: ClassicalHamiltonian
 
 The `MLatticeHamiltonian` struct represents a multi-component lattice Hamiltonian.
@@ -97,21 +120,29 @@ julia> mlham = MLatticeHamiltonian(2, hams)
 struct MLatticeHamiltonian{C,N,U} <: ClassicalHamiltonian
     Hamiltonians::Matrix{GenericLatticeHamiltonian{N,U}}
 
-    function MLatticeHamiltonian{C,N,U}(Hamiltonians::Matrix{GenericLatticeHamiltonian{N,U}}) where {C,N,U}
+    function MLatticeHamiltonian{C,N,U}(
+        Hamiltonians::Matrix{GenericLatticeHamiltonian{N,U}}
+    ) where {C,N,U}
         if size(Hamiltonians) != (C, C)
-            throw(ArgumentError("the size of the matrix is not compatible with the number of components."))
+            throw(
+                ArgumentError(
+                    "the size of the matrix is not compatible with the number of components.",
+                ),
+            )
         end
         return new(Hamiltonians)
     end
 end
 
-function MLatticeHamiltonian(c::Int, hams::Vector{GenericLatticeHamiltonian{N,U}}) where {N,U}
+function MLatticeHamiltonian(
+    c::Int, hams::Vector{GenericLatticeHamiltonian{N,U}}
+) where {N,U}
     if length(hams) == c^2
         @info "Creating MLatticeHamiltonian from a flattened matrix. By specifying
         $(length(hams)) sets of GenericLatticeHamiltonian, a $c x $c matrix is constructed. If this 
         was not your intention, please check the documentation or raise an issue."
         return MLatticeHamiltonian{c,N,U}(reshape(hams, c, c))
-    elseif length(hams) == c*(c+1)/2
+    elseif length(hams) == c * (c + 1) / 2
         @info "Creating MLatticeHamiltonian from a vector of GenericLatticeHamiltonian. By specifying
         $(length(hams)) sets of GenericLatticeHamiltonian, a $c x $c matrix is constructed. If this
         was not your intention, please check the documentation or raise an issue."
@@ -119,24 +150,27 @@ function MLatticeHamiltonian(c::Int, hams::Vector{GenericLatticeHamiltonian{N,U}
         k = 1
         for i in 1:c
             for j in i:c
-                ham_matrix[i,j] = hams[k]
-                ham_matrix[j,i] = hams[k]
+                ham_matrix[i, j] = hams[k]
+                ham_matrix[j, i] = hams[k]
                 k += 1
             end
         end
         return MLatticeHamiltonian{c,N,U}(ham_matrix)
     else
-        throw(ArgumentError("the number of elements in the vector must be equal to c^2 or c*(c+1)/2."))
+        throw(
+            ArgumentError(
+                "the number of elements in the vector must be equal to c^2 or c*(c+1)/2."
+            ),
+        )
     end
-    
 end
 
 function Base.show(io::IO, hamiltonian::MLatticeHamiltonian{C,N,U}) where {C,N,U}
     println(io, "MLatticeHamiltonian{$C,$N,$U}:")
     for i in 1:C
-       for j in 1:C
-           println(io, "    Hamiltonians[$i, $j]: ", hamiltonian.Hamiltonians[i,j])
-       end
+        for j in 1:C
+            println(io, "    Hamiltonians[$i, $j]: ", hamiltonian.Hamiltonians[i, j])
+        end
     end
 end
 

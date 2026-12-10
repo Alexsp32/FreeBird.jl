@@ -23,7 +23,7 @@ mutable struct NestedSamplingParameters <: SamplingParameters
     step_size::Float64
     step_size_lo::Float64
     step_size_up::Float64
-    accept_range::Tuple{Float64, Float64}
+    accept_range::Tuple{Float64,Float64}
     fail_count::Int64
     allowed_fail_count::Int64
     energy_perturbation::Float64
@@ -31,18 +31,29 @@ mutable struct NestedSamplingParameters <: SamplingParameters
 end
 
 function NestedSamplingParameters(;
-            mc_steps::Int64=200,
-            initial_step_size::Float64=0.01,
-            step_size::Float64=0.1,
-            step_size_lo::Float64=1e-6,
-            step_size_up::Float64=1.0,
-            accept_range::Tuple{Float64, Float64}=(0.25, 0.75),
-            fail_count::Int64=0,
-            allowed_fail_count::Int64=100,
-            energy_perturbation::Float64=1e-12,
-            random_seed::Int64=1234,
-            )
-    NestedSamplingParameters(mc_steps, initial_step_size, step_size, step_size_lo, step_size_up, accept_range, fail_count, allowed_fail_count, energy_perturbation, random_seed)  
+    mc_steps::Int64=200,
+    initial_step_size::Float64=0.01,
+    step_size::Float64=0.1,
+    step_size_lo::Float64=1e-6,
+    step_size_up::Float64=1.0,
+    accept_range::Tuple{Float64,Float64}=(0.25, 0.75),
+    fail_count::Int64=0,
+    allowed_fail_count::Int64=100,
+    energy_perturbation::Float64=1e-12,
+    random_seed::Int64=1234,
+)
+    return NestedSamplingParameters(
+        mc_steps,
+        initial_step_size,
+        step_size,
+        step_size_lo,
+        step_size_up,
+        accept_range,
+        fail_count,
+        allowed_fail_count,
+        energy_perturbation,
+        random_seed,
+    )
 end
 
 """
@@ -56,15 +67,20 @@ end
 A convenience constructor for `NestedSamplingParameters` with default values suitable for lattice systems.
 """
 function LatticeNestedSamplingParameters(;
-            mc_steps::Int64=100,
-            energy_perturbation::Float64=1e-12,
-            fail_count::Int64=0,
-            allowed_fail_count::Int64=10,
-            random_seed::Int64=1234,
-            )
-    NestedSamplingParameters(mc_steps=mc_steps, fail_count=fail_count, allowed_fail_count=allowed_fail_count, energy_perturbation=energy_perturbation, random_seed=random_seed)
+    mc_steps::Int64=100,
+    energy_perturbation::Float64=1e-12,
+    fail_count::Int64=0,
+    allowed_fail_count::Int64=10,
+    random_seed::Int64=1234,
+)
+    return NestedSamplingParameters(;
+        mc_steps=mc_steps,
+        fail_count=fail_count,
+        allowed_fail_count=allowed_fail_count,
+        energy_perturbation=energy_perturbation,
+        random_seed=random_seed,
+    )
 end
-
 
 """
     abstract type MCRoutine
@@ -98,10 +114,10 @@ abstract type MCRoutineParallel <: MCRoutine end
     struct MCRandomWalkMaxE <: MCRoutine
 A type for generating a new walker by performing a random walk for decorrelation on the highest-energy walker.
 """
-struct MCRandomWalkMaxE <: MCRoutine 
+struct MCRandomWalkMaxE <: MCRoutine
     dims::Vector{Int64}
     function MCRandomWalkMaxE(dims::Vector{Int64}=[1, 2, 3])
-        new(dims)
+        return new(dims)
     end
 end
 
@@ -109,10 +125,10 @@ end
     struct MCRandomWalkClone <: MCRoutine
 A type for generating a new walker by cloning an existing walker and performing a random walk for decorrelation.
 """
-struct MCRandomWalkClone <: MCRoutine 
+struct MCRandomWalkClone <: MCRoutine
     dims::Vector{Int64}
-    function MCRandomWalkClone(;dims::Vector{Int64}=[1, 2, 3])
-        new(dims)
+    function MCRandomWalkClone(; dims::Vector{Int64}=[1, 2, 3])
+        return new(dims)
     end
 end
 
@@ -122,8 +138,8 @@ A type for generating a new walker by cloning an existing walker and performing 
 """
 struct MCRandomWalkCloneParallel <: MCRoutineParallel
     dims::Vector{Int64}
-    function MCRandomWalkCloneParallel(;dims::Vector{Int64}=[1, 2, 3])
-        new(dims)
+    function MCRandomWalkCloneParallel(; dims::Vector{Int64}=[1, 2, 3])
+        return new(dims)
     end
 end
 
@@ -139,12 +155,14 @@ struct MCDistributed <: MCRoutineParallel
     n_cull::Int64
     n_decorr::Int64
     dims::Vector{Int64}
-    function MCDistributed(;n_cull::Int64=1, n_decorr::Int64=nworkers()-1, dims::Vector{Int64}=[1, 2, 3])
+    function MCDistributed(;
+        n_cull::Int64=1, n_decorr::Int64=nworkers() - 1, dims::Vector{Int64}=[1, 2, 3]
+    )
         if n_cull + n_decorr != nworkers()
             error("n_cull + n_decorr must be equal to the number of workers: $(nworkers())")
         end
         @info "Distributed nested sampling initiated: n_cull: $n_cull, n_decorr: $n_decorr, total workers: $(n_cull + n_decorr)"
-        new(n_cull, n_decorr, dims)
+        return new(n_cull, n_decorr, dims)
     end
 end
 
@@ -154,8 +172,8 @@ A type for generating a new walker by performing a random walk for decorrelation
 """
 struct MCRandomWalkMaxEParallel <: MCRoutineParallel
     dims::Vector{Int64}
-    function MCRandomWalkMaxEParallel(;dims::Vector{Int64}=[1, 2, 3])
-        new(dims)
+    function MCRandomWalkMaxEParallel(; dims::Vector{Int64}=[1, 2, 3])
+        return new(dims)
     end
 end
 
@@ -213,7 +231,7 @@ Sorts the walkers in the liveset by their energy in descending order.
 - `liveset::LJAtomWalkers`: The sorted liveset.
 """
 function sort_by_energy!(liveset::AbstractLiveSet)
-    sort!(liveset.walkers, by = x -> x.energy, rev=true)
+    sort!(liveset.walkers; by=x -> x.energy, rev=true)
     # println("after sort ats[1].system_data.energy: ", ats[1].system_data.energy)
     return liveset
 end
@@ -245,7 +263,6 @@ function estimate_temperature(n_walkers::Int, n_cull::Int, ediff::Float64, iter:
     return T
 end
 
-
 """
     nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutine)
 
@@ -262,7 +279,9 @@ Perform a single step of the nested sampling algorithm using the Monte Carlo ran
 - `liveset`: The updated set of atom walkers.
 - `ns_params`: The updated nested sampling parameters.
 """
-function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutine)
+function nested_sampling_step!(
+    liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutine
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     lj = liveset.potential
@@ -276,9 +295,13 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
         error("Unsupported MCRoutine type: $mc_routine")
     end
     if length(mc_routine.dims) == 3
-        accept, rate, at = MC_random_walk!(ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax)
+        accept, rate, at = MC_random_walk!(
+            ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax
+        )
     elseif length(mc_routine.dims) == 2
-        accept, rate, at = MC_random_walk_2D!(ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax; dims=mc_routine.dims)
+        accept, rate, at = MC_random_walk_2D!(
+            ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax; dims=mc_routine.dims
+        )
         # @info "Doing a 2D random walk"
     elseif length(mc_routine.dims) == 1
         error("Unsupported dimensions: $(mc_routine.dims)")
@@ -313,16 +336,20 @@ Perform a single step of the nested sampling algorithm using the parallel Monte 
 - `liveset`: The updated set of atom walkers.
 - `ns_params`: The updated nested sampling parameters.
 """
-function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCDistributed)
+function nested_sampling_step!(
+    liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCDistributed
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     lj = liveset.potential
     iter::Union{Missing,Int} = missing
-    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [liveset.walkers[i].energy for i in 1:nworkers()]
+    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [
+        liveset.walkers[i].energy for i in 1:nworkers()
+    ]
 
     to_walk_inds = sample(2:length(ats), nworkers(); replace=false)
     # println("to_walk_inds: ", to_walk_inds) # DEBUG
-    
+
     to_walks = deepcopy.(ats[to_walk_inds])
 
     if length(mc_routine.dims) == 3
@@ -335,7 +362,17 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
 
     mc_steps_per_worker = ceil(Int, ns_params.mc_steps / nworkers()) # distribute the total MC steps among workers
 
-    walking = [remotecall(random_walk_function, workers()[i], mc_steps_per_worker, to_walk, lj, ns_params.step_size, emax[mc_routine.n_cull]) for (i,to_walk) in enumerate(to_walks)]
+    walking = [
+        remotecall(
+            random_walk_function,
+            workers()[i],
+            mc_steps_per_worker,
+            to_walk,
+            lj,
+            ns_params.step_size,
+            emax[mc_routine.n_cull],
+        ) for (i, to_walk) in enumerate(to_walks)
+    ]
     walked = fetch.(walking)
     finalize.(walking) # finalize the remote calls, clear the memory
 
@@ -344,7 +381,7 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
 
     # sort!(walked, by = x -> x[3].energy, rev=true)
     # filter!(x -> x[1], walked) # remove the failed ones
-    accepted_inds = findall(x -> x[1]==1, walked)
+    accepted_inds = findall(x -> x[1] == 1, walked)
 
     if length(accepted_inds) < mc_routine.n_cull # if not enough accepted walkers
         ns_params.fail_count += 1
@@ -377,19 +414,23 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
     return iter, emax[mc_routine.n_cull], liveset, ns_params
 end
 
-function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutineParallel)
+function nested_sampling_step!(
+    liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutineParallel
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     lj = liveset.potential
     iter::Union{Missing,Int} = missing
-    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [liveset.walkers[i].energy for i in 1:nworkers()]
+    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [
+        liveset.walkers[i].energy for i in 1:nworkers()
+    ]
 
     if mc_routine isa MCRandomWalkMaxEParallel
         to_walk_inds = 1:nworkers()
     elseif mc_routine isa MCRandomWalkCloneParallel
         to_walk_inds = sample(2:length(ats), nworkers(); replace=false)
     end
-    
+
     to_walks = deepcopy.(ats[to_walk_inds])
 
     if length(mc_routine.dims) == 3
@@ -400,8 +441,17 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
         error("Unsupported dimensions: $(mc_routine.dims)")
     end
 
-
-    walking = [remotecall(random_walk_function, workers()[i], ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax[end]) for (i,to_walk) in enumerate(to_walks)]
+    walking = [
+        remotecall(
+            random_walk_function,
+            workers()[i],
+            ns_params.mc_steps,
+            to_walk,
+            lj,
+            ns_params.step_size,
+            emax[end],
+        ) for (i, to_walk) in enumerate(to_walks)
+    ]
     walked = fetch.(walking)
     finalize.(walking) # finalize the remote calls, clear the memory
 
@@ -429,19 +479,25 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
     return iter, emax[end], liveset, ns_params
 end
 
-function nested_sampling_step!(liveset::LJSurfaceWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutineParallel)
+function nested_sampling_step!(
+    liveset::LJSurfaceWalkers,
+    ns_params::NestedSamplingParameters,
+    mc_routine::MCRoutineParallel,
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     lj = liveset.potential
     iter::Union{Missing,Int} = missing
-    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [liveset.walkers[i].energy for i in 1:nworkers()]
+    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [
+        liveset.walkers[i].energy for i in 1:nworkers()
+    ]
 
     if mc_routine isa MCRandomWalkMaxEParallel
         to_walk_inds = 1:nworkers()
     elseif mc_routine isa MCRandomWalkCloneParallel
         to_walk_inds = sample(2:length(ats), nworkers(); replace=false)
     end
-    
+
     to_walks = deepcopy.(ats[to_walk_inds])
 
     if length(mc_routine.dims) == 3
@@ -452,8 +508,18 @@ function nested_sampling_step!(liveset::LJSurfaceWalkers, ns_params::NestedSampl
         error("Unsupported dimensions: $(mc_routine.dims)")
     end
 
-
-    walking = [remotecall(random_walk_function, workers()[i], ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax[end], liveset.surface) for (i,to_walk) in enumerate(to_walks)]
+    walking = [
+        remotecall(
+            random_walk_function,
+            workers()[i],
+            ns_params.mc_steps,
+            to_walk,
+            lj,
+            ns_params.step_size,
+            emax[end],
+            liveset.surface,
+        ) for (i, to_walk) in enumerate(to_walks)
+    ]
     walked = fetch.(walking)
     finalize.(walking) # finalize the remote calls, clear the memory
 
@@ -481,7 +547,9 @@ function nested_sampling_step!(liveset::LJSurfaceWalkers, ns_params::NestedSampl
     return iter, emax[end], liveset, ns_params
 end
 
-function nested_sampling_step!(liveset::LJSurfaceWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutine)
+function nested_sampling_step!(
+    liveset::LJSurfaceWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutine
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     lj = liveset.potential
@@ -495,7 +563,9 @@ function nested_sampling_step!(liveset::LJSurfaceWalkers, ns_params::NestedSampl
         error("Unsupported MCRoutine type: $mc_routine")
     end
     if length(mc_routine.dims) == 3
-        accept, rate, at = MC_random_walk!(ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax, liveset.surface)
+        accept, rate, at = MC_random_walk!(
+            ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax, liveset.surface
+        )
     else
         error("Unsupported dimensions: $(mc_routine.dims)")
     end
@@ -536,7 +606,9 @@ Returns
 Note
 - To invoke the parallel version of this routine, use `MCMixedMovesParallel` as the `mc_routine` argument.
 """
-function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCMixedMoves)
+function nested_sampling_step!(
+    liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCMixedMoves
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     lj = liveset.potential
@@ -544,7 +616,14 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
     emax::Union{Missing,typeof(0.0u"eV")} = liveset.walkers[1].energy
     to_walk = deepcopy(rand(ats[2:end]))
 
-    accept, rate, at = MC_mixed_moves!(ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax, [mc_routine.walks_freq, mc_routine.swaps_freq])
+    accept, rate, at = MC_mixed_moves!(
+        ns_params.mc_steps,
+        to_walk,
+        lj,
+        ns_params.step_size,
+        emax,
+        [mc_routine.walks_freq, mc_routine.swaps_freq],
+    )
 
     # accept, rate, at = MC_random_walk!(ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax)
     # @info "iter: $(liveset.walkers[1].iter), acceptance rate: $(round(rate; sigdigits=4)), emax: $(round(typeof(1.0u"eV"), emax; sigdigits=10)), is_accepted: $accept, step_size: $(round(ns_params.step_size; sigdigits=4))"
@@ -564,19 +643,36 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
     return iter, emax, liveset, ns_params
 end
 
-function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingParameters, mc_routine::MCMixedMovesParallel)
+function nested_sampling_step!(
+    liveset::AtomWalkers,
+    ns_params::NestedSamplingParameters,
+    mc_routine::MCMixedMovesParallel,
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     lj = liveset.potential
     iter::Union{Missing,Int} = missing
-    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [liveset.walkers[i].energy for i in 1:nworkers()]
+    emax::Union{Vector{Missing},Vector{typeof(0.0u"eV")}} = [
+        liveset.walkers[i].energy for i in 1:nworkers()
+    ]
 
     to_walk_inds = sample(2:length(ats), nworkers(); replace=false)
     # println("to_walk_inds: ", to_walk_inds) # DEBUG
-    
+
     to_walks = deepcopy.(ats[to_walk_inds])
 
-    walking = [remotecall(MC_mixed_moves!, workers()[i], ns_params.mc_steps, to_walk, lj, ns_params.step_size, emax[1], [mc_routine.walks_freq, mc_routine.swaps_freq]) for (i,to_walk) in enumerate(to_walks)]
+    walking = [
+        remotecall(
+            MC_mixed_moves!,
+            workers()[i],
+            ns_params.mc_steps,
+            to_walk,
+            lj,
+            ns_params.step_size,
+            emax[1],
+            [mc_routine.walks_freq, mc_routine.swaps_freq],
+        ) for (i, to_walk) in enumerate(to_walks)
+    ]
     walked = fetch.(walking)
     finalize.(walking) # finalize the remote calls, clear the memory
 
@@ -585,7 +681,7 @@ function nested_sampling_step!(liveset::AtomWalkers, ns_params::NestedSamplingPa
 
     # sort!(walked, by = x -> x[3].energy, rev=true)
     # filter!(x -> x[1], walked) # remove the failed ones
-    accepted_inds = findall(x -> x[1]==1, walked)
+    accepted_inds = findall(x -> x[1] == 1, walked)
 
     if length(accepted_inds) == 0 # if all of the walkers failed
         ns_params.fail_count += 1
@@ -633,9 +729,9 @@ routine for generating new samples. It performs a single step of the nested samp
 - `iter`: The iteration number of the liveset after the step.
 - `emax`: The maximum energy of the liveset after the step.
 """
-function nested_sampling_step!(liveset::LatticeGasWalkers, 
-                               ns_params::NestedSamplingParameters, 
-                               mc_routine::MCRoutine)
+function nested_sampling_step!(
+    liveset::LatticeGasWalkers, ns_params::NestedSamplingParameters, mc_routine::MCRoutine
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     h = liveset.hamiltonian
@@ -648,7 +744,9 @@ function nested_sampling_step!(liveset::LatticeGasWalkers,
     else
         error("Unsupported MCRoutine type: $mc_routine")
     end
-    accept, rate, at = MC_random_walk!(ns_params.mc_steps, to_walk, h, emax; energy_perturb=ns_params.energy_perturbation)
+    accept, rate, at = MC_random_walk!(
+        ns_params.mc_steps, to_walk, h, emax; energy_perturb=ns_params.energy_perturbation
+    )
 
     # @info "iter: $(liveset.walkers[1].iter), acceptance rate: $rate, emax: $emax, is_accepted: $accept"
     if accept
@@ -684,9 +782,9 @@ This function takes a `liveset` of lattice gas walkers, `ns_params` containing t
 - `liveset::LatticeGasWalkers`: The updated liveset after the step.
 - `ns_params::LatticeNestedSamplingParameters`: The updated nested sampling parameters after the step.
 """
-function nested_sampling_step!(liveset::LatticeGasWalkers, 
-                               ns_params::NestedSamplingParameters, 
-                               mc_routine::MCNewSample)
+function nested_sampling_step!(
+    liveset::LatticeGasWalkers, ns_params::NestedSamplingParameters, mc_routine::MCNewSample
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     h = liveset.hamiltonian
@@ -695,7 +793,9 @@ function nested_sampling_step!(liveset::LatticeGasWalkers,
 
     to_walk = deepcopy(ats[1])
 
-    accept, at = MC_new_sample!(to_walk, h, emax; energy_perturb=ns_params.energy_perturbation)
+    accept, at = MC_new_sample!(
+        to_walk, h, emax; energy_perturb=ns_params.energy_perturbation
+    )
 
     # @info "iter: $(liveset.walkers[1].iter), emax: $emax, is_accepted: $accept"
     if accept
@@ -713,10 +813,11 @@ function nested_sampling_step!(liveset::LatticeGasWalkers,
     return iter, emax * unit(liveset.walkers[1].energy), liveset, ns_params
 end
 
-
-function nested_sampling_step!(liveset::LatticeGasWalkers, 
-                               ns_params::NestedSamplingParameters, 
-                               mc_routine::MCRejectionSampling)
+function nested_sampling_step!(
+    liveset::LatticeGasWalkers,
+    ns_params::NestedSamplingParameters,
+    mc_routine::MCRejectionSampling,
+)
     sort_by_energy!(liveset)
     ats = liveset.walkers
     h = liveset.hamiltonian
@@ -725,7 +826,9 @@ function nested_sampling_step!(liveset::LatticeGasWalkers,
 
     to_walk = deepcopy(ats[1])
 
-    accept, at = MC_rejection_sampling!(to_walk, h, emax; energy_perturb=ns_params.energy_perturbation)
+    accept, at = MC_rejection_sampling!(
+        to_walk, h, emax; energy_perturb=ns_params.energy_perturbation
+    )
 
     # @info "iter: $(liveset.walkers[1].iter), emax: $emax, is_accepted: $accept"
     if accept
@@ -742,8 +845,6 @@ function nested_sampling_step!(liveset::LatticeGasWalkers,
     # adjust_step_size(ns_params, rate)
     return iter, emax * unit(liveset.walkers[1].energy), liveset, ns_params
 end
-
-
 
 """
     nested_sampling(liveset::AbstractLiveSet, ns_params::NestedSamplingParameters, n_steps::Int64, mc_routine::MCRoutine; args...)
@@ -761,16 +862,20 @@ Perform a nested sampling loop for a given number of steps.
 - `liveset`: The updated set of walkers.
 - `ns_params`: The updated nested sampling parameters.
 """
-function nested_sampling(liveset::AbstractLiveSet, 
-                                ns_params::NestedSamplingParameters, 
-                                n_steps::Int64, 
-                                mc_routine::MCRoutine,
-                                save_strategy::DataSavingStrategy)
-    df = DataFrame(iter=Int[], emax=Float64[])
+function nested_sampling(
+    liveset::AbstractLiveSet,
+    ns_params::NestedSamplingParameters,
+    n_steps::Int64,
+    mc_routine::MCRoutine,
+    save_strategy::DataSavingStrategy,
+)
+    df = DataFrame(; iter=Int[], emax=Float64[])
     for i in 1:n_steps
         print_info = i % save_strategy.n_info == 0
         write_walker_every_n(liveset.walkers[1], i, save_strategy)
-        iter, emax, liveset, ns_params = nested_sampling_step!(liveset, ns_params, mc_routine)
+        iter, emax, liveset, ns_params = nested_sampling_step!(
+            liveset, ns_params, mc_routine
+        )
         @debug "n_step $i, iter: $iter, emax: $emax"
         if ns_params.fail_count >= ns_params.allowed_fail_count
             @warn "Failed to accept MC move $(ns_params.allowed_fail_count) times in a row. Reset step size!"
@@ -802,4 +907,3 @@ function print_message(i, iter, emax, step_size, print_info, liveset::AtomWalker
         @info "MC move failed, step: $(i), emax: $(liveset.walkers[1].energy.val), step_size: $(round(step_size; sigdigits=4))"
     end
 end
-    

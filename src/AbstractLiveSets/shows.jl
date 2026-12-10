@@ -4,8 +4,8 @@ function Base.show(io::IO, walkers::LJAtomWalkers)
         for i in 1:5
             println(io, "[$i] ", walkers.walkers[i])
         end
-        println(io, "⋮\nOmitted ", length(walkers.walkers)-10, " walkers\n⋮\n")
-        for i in length(walkers.walkers)-4:length(walkers.walkers)
+        println(io, "⋮\nOmitted ", length(walkers.walkers) - 10, " walkers\n⋮\n")
+        for i in (length(walkers.walkers) - 4):length(walkers.walkers)
             println(io, "[$i] ", walkers.walkers[i])
         end
     else
@@ -13,17 +13,19 @@ function Base.show(io::IO, walkers::LJAtomWalkers)
             println(io, "[$ind] ", w)
         end
     end
-    println(io, walkers.potential)
+    return println(io, walkers.potential)
 end
 
 function Base.show(io::IO, walkers::LJSurfaceWalkers)
-    println(io, "LJSurfaceWalkers($(eltype(walkers.walkers)), $(typeof(walkers.potential))):")
+    println(
+        io, "LJSurfaceWalkers($(eltype(walkers.walkers)), $(typeof(walkers.potential))):"
+    )
     if length(walkers.walkers) > 10
         for i in 1:5
             println(io, "[$i] ", walkers.walkers[i])
         end
-        println(io, "⋮\nOmitted ", length(walkers.walkers)-10, " walkers\n⋮\n")
-        for i in length(walkers.walkers)-4:length(walkers.walkers)
+        println(io, "⋮\nOmitted ", length(walkers.walkers) - 10, " walkers\n⋮\n")
+        for i in (length(walkers.walkers) - 4):length(walkers.walkers)
             println(io, "[$i] ", walkers.walkers[i])
         end
     else
@@ -32,5 +34,5 @@ function Base.show(io::IO, walkers::LJSurfaceWalkers)
         end
     end
     println(io, walkers.potential)
-    println(io, "Surface: ", walkers.surface)
+    return println(io, "Surface: ", walkers.surface)
 end

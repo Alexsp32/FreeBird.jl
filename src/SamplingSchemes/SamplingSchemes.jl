@@ -36,7 +36,13 @@ export MetropolisMCParameters
 # nested sampling related functions
 export sort_by_energy!, nested_sampling_step!
 export nested_sampling
-export MCRoutine, MCRandomWalkMaxE, MCRandomWalkClone, MCNewSample, MCRejectionSampling, MCMixedMoves, MCMixedMovesParallel
+export MCRoutine,
+    MCRandomWalkMaxE,
+    MCRandomWalkClone,
+    MCNewSample,
+    MCRejectionSampling,
+    MCMixedMoves,
+    MCMixedMovesParallel
 
 export MCRandomWalkMaxEParallel, MCRandomWalkCloneParallel, MCDistributed
 
@@ -44,7 +50,6 @@ export MCRandomWalkMaxEParallel, MCRandomWalkCloneParallel, MCDistributed
 export exact_enumeration
 export wang_landau
 export nvt_monte_carlo, monte_carlo_sampling
-
 
 """
     struct NestedSamplingParameters

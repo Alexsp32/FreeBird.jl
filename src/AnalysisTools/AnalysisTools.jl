@@ -49,7 +49,7 @@ and \$i\$ is the iteration number.
 - A vector of \$\\omega\$ factors.
 """
 function ωᵢ(iters::AbstractVector{Int}, n_walkers::Int; n_cull::Int=1, ω0::Float64=1.0)
-    ωi = ω0 * (n_cull/(n_walkers+n_cull)) * (n_walkers/(n_walkers+n_cull)).^iters
+    ωi = ω0 * (n_cull / (n_walkers + n_cull)) * (n_walkers / (n_walkers + n_cull)) .^ iters
     return ωi
 end
 
@@ -71,10 +71,8 @@ where \$\\omega_i\$ is the \$i\$-th \$\\omega\$ factor, \$E_i\$ is the \$i\$-th 
 # Returns
 - The partition function.
 """
-function partition_function(β::Float64, 
-                            ωi::Vector{Float64}, 
-                            Ei::Vector{Float64})
-    z = sum(ωi.*exp.(-Ei.*β))
+function partition_function(β::Float64, ωi::Vector{Float64}, Ei::Vector{Float64})
+    z = sum(ωi .* exp.(-Ei .* β))
     return z
 end
 
@@ -96,10 +94,8 @@ where \$\\omega_i\$ is the \$i\$-th \$\\omega\$ factor, \$E_i\$ is the \$i\$-th 
 # Returns
 - The internal energy.
 """
-function internal_energy(β::Float64, 
-                         ωi::Vector{Float64}, 
-                         Ei::Vector{Float64})
-    u = sum(ωi.*Ei.*exp.(-Ei.*β))/sum(ωi.*exp.(-Ei.*β))
+function internal_energy(β::Float64, ωi::Vector{Float64}, Ei::Vector{Float64})
+    u = sum(ωi .* Ei .* exp.(-Ei .* β)) / sum(ωi .* exp.(-Ei .* β))
     return u
 end
 
@@ -123,17 +119,19 @@ where \$\\mathrm{dof}\$ is the degrees of freedom, \$k_B\$ is the Boltzmann cons
 # Returns
 - The constant-volume heat capacity.
 """
-function cv(β::Float64,
-            ωi::Vector{Float64}, 
-            Ei::Vector{Float64},
-            dof::Int64;
-            kb::Float64=8.617333262e-5)
-    expo = ωi.*exp.(-Ei.*β)
-    ei_expo = Ei.*expo
-    ei2_expo = Ei.*ei_expo
+function cv(
+    β::Float64,
+    ωi::Vector{Float64},
+    Ei::Vector{Float64},
+    dof::Int64;
+    kb::Float64=8.617333262e-5,
+)
+    expo = ωi .* exp.(-Ei .* β)
+    ei_expo = Ei .* expo
+    ei2_expo = Ei .* ei_expo
     z = sum(expo)
-    u = sum(ei_expo)/z
-    cv = dof*kb/2.0 + kb*β^2 * (sum(ei2_expo)/z - u^2)
+    u = sum(ei_expo) / z
+    cv = dof * kb / 2.0 + kb * β^2 * (sum(ei2_expo) / z - u^2)
     return cv
 end
 
@@ -159,12 +157,15 @@ where \$\\mathrm{dof}\$ is the degrees of freedom, \$k_B\$ is the Boltzmann cons
 # Returns
 - A vector of constant-volume heat capacities.
 """
-function cv(df::DataFrame, 
-            βs::Vector{Float64}, 
-            dof::Int, n_walkers::Int; 
-            n_cull::Int=1, 
-            ω0::Float64=1.0, 
-            kb::Float64=8.617333262e-5)
+function cv(
+    df::DataFrame,
+    βs::Vector{Float64},
+    dof::Int,
+    n_walkers::Int;
+    n_cull::Int=1,
+    ω0::Float64=1.0,
+    kb::Float64=8.617333262e-5,
+)
     ωi = ωᵢ(df.iter, n_walkers; n_cull=n_cull, ω0=ω0)
     Ei = df.emax .- minimum(df.emax)
     cvs = Vector{Float64}(undef, length(βs))
@@ -189,9 +190,11 @@ freedom, energy bins, and entropy. The kinetic energy is treated classically, an
 # Returns
 - A vector of constant-volume heat capacities.
 """
-function cv(Ts::Vector{Float64}, dof::Int, energy_bins::Vector{Float64}, entropy::Vector{Float64})
+function cv(
+    Ts::Vector{Float64}, dof::Int, energy_bins::Vector{Float64}, entropy::Vector{Float64}
+)
     kb = 8.617333262e-5 # eV/K
-    β = 1 ./(kb.*Ts)
+    β = 1 ./ (kb .* Ts)
     E_rel = energy_bins .- minimum(energy_bins)
     S_shifted = entropy .- minimum(entropy[entropy .> 0])
     g = exp.(S_shifted)
@@ -202,11 +205,10 @@ function cv(Ts::Vector{Float64}, dof::Int, energy_bins::Vector{Float64}, entropy
     for (i, temp) in enumerate(Ts)
         Z[i] = sum(exp.(-E_rel ./ (kb * temp)) .* g)
         E_avg[i] = sum(E_rel .* exp.(-E_rel ./ (kb * temp)) .* g) / Z[i]
-        E2_avg[i] = sum(E_rel.^2 .* exp.(-E_rel ./ (kb * temp)) .* g) / Z[i]
-        Cv[i] = (E2_avg[i] .- E_avg[i].^2) ./ (kb * temp.^2) .+ dof*kb/2
+        E2_avg[i] = sum(E_rel .^ 2 .* exp.(-E_rel ./ (kb * temp)) .* g) / Z[i]
+        Cv[i] = (E2_avg[i] .- E_avg[i] .^ 2) ./ (kb * temp .^ 2) .+ dof * kb / 2
     end
     return Cv
 end
-
 
 end # module AnalysisTools

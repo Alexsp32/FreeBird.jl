@@ -1,15 +1,17 @@
 # recursive function to generate all unique permutations of a list
 # https://stackoverflow.com/questions/65051953/julia-generate-all-non-repeating-permutations-in-set-with-duplicates
-function unique_permutations(x::T, prefix=T()) where T
+function unique_permutations(x::T, prefix=T()) where {T}
     if length(x) == 1
         return [[prefix; x]]
     else
         t = T[]
         for i in eachindex(x)
-            if i > firstindex(x) && x[i] == x[i-1]
+            if i > firstindex(x) && x[i] == x[i - 1]
                 continue
             end
-            append!(t, unique_permutations([x[begin:i-1];x[i+1:end]], [prefix; x[i]]))
+            append!(
+                t, unique_permutations([x[begin:(i - 1)]; x[(i + 1):end]], [prefix; x[i]])
+            )
         end
         return t
     end
@@ -31,7 +33,7 @@ function enumerate_lattices(init_lattice::MLattice{C,G}) where {C,G}
 
     # flush occupancy
     for i in 1:C
-        lattice.components[i].= false
+        lattice.components[i] .= false
     end
 
     # Generate occupation vectors from configurations
@@ -46,9 +48,8 @@ function enumerate_lattices(init_lattice::MLattice{C,G}) where {C,G}
     return lattices
 end
 
-
 function enumerate_lattices(init_lattice::SLattice{G}) where {G}
-    
+
     # @debug "SLattice routine called"
 
     lattice = deepcopy(init_lattice)
@@ -74,7 +75,7 @@ function enumerate_lattices(init_lattice::SLattice{G}) where {G}
     # end
 
     all_configs = collect(all_configs)
-    
+
     Threads.@threads for ind in eachindex(all_configs)
         new_lattice = deepcopy(lattice)
         new_lattice.components[1] .= false # flush occupancy
@@ -100,7 +101,6 @@ Enumerate all possible configurations of a lattice system and compute the energy
 - `LatticeGasWalkers`: A collection of lattice walkers for each configuration.
 """
 function exact_enumeration(lattice::MLattice{C,G}, h::ClassicalHamiltonian) where {C,G}
-
     lattices = enumerate_lattices(lattice)
 
     ls = LatticeGasWalkers(LatticeWalker.(lattices), h)
@@ -120,5 +120,3 @@ function exact_enumeration(lattice::MLattice{C,G}, h::ClassicalHamiltonian) wher
 
     return df, ls
 end
-
-

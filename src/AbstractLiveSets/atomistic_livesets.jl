@@ -15,7 +15,9 @@ Assigns the energy to the given `walker` using the an `AbstractPotential` `pot`.
 
 """
 function assign_energy!(walker::AtomWalker, pot::AbstractPotential)
-    walker.energy = interacting_energy(walker.configuration, pot, walker.list_num_par, walker.frozen) + walker.energy_frozen_part
+    walker.energy =
+        interacting_energy(walker.configuration, pot, walker.list_num_par, walker.frozen) +
+        walker.energy_frozen_part
     return walker
 end
 
@@ -33,7 +35,9 @@ Assigns the frozen energy to the given `walker` using the an `AbstractPotential`
 
 """
 function assign_frozen_energy!(walker::AtomWalker, pot::AbstractPotential)
-    walker.energy_frozen_part = frozen_energy(walker.configuration, pot, walker.list_num_par, walker.frozen)
+    walker.energy_frozen_part = frozen_energy(
+        walker.configuration, pot, walker.list_num_par, walker.frozen
+    )
     return walker
 end
 
@@ -51,7 +55,14 @@ Assigns the energy to the given `walker` using the an `AbstractPotential` `pot` 
 - `walker::AtomWalker`: The walker object with the assigned energy.
 """
 function assign_energy!(walker::AtomWalker, pot::AbstractPotential, surface::AtomWalker)
-    walker.energy =  interacting_energy(walker.configuration, pot, walker.list_num_par, walker.frozen, surface.configuration) + walker.energy_frozen_part
+    walker.energy =
+        interacting_energy(
+            walker.configuration,
+            pot,
+            walker.list_num_par,
+            walker.frozen,
+            surface.configuration,
+        ) + walker.energy_frozen_part
     return walker
 end
 
@@ -67,7 +78,7 @@ Assigns the energy to each walker in `walker` using an `AbstractPotential` `pot`
 # Returns
 - `walker::Vector{AtomWalker{C}}`: The vector of walker objects with the assigned energy.
 """
-function assign_energy!(walker::Vector{AtomWalker{C}}, pot::AbstractPotential) where C
+function assign_energy!(walker::Vector{AtomWalker{C}}, pot::AbstractPotential) where {C}
     for w in walker
         w.energy = interacting_energy(w.configuration, pot)
     end
@@ -90,13 +101,16 @@ If `assign_energy=true`, the energy is assigned to each walker.
 # Returns
 - `walkers::Vector{AtomWalker{C}}`: The vector of walker objects with the assigned energy.
 """
-function assign_energy!(walkers::Vector{AtomWalker{C}}, 
-                        pot::Union{LJParameters, CompositeParameterSets{C, LJParameters}}; 
-                        assign_energy=true, 
-                        const_frozen_part=true
-                        ) where C
+function assign_energy!(
+    walkers::Vector{AtomWalker{C}},
+    pot::Union{LJParameters,CompositeParameterSets{C,LJParameters}};
+    assign_energy=true,
+    const_frozen_part=true,
+) where {C}
     if const_frozen_part && !isempty(walkers)
-        frozen_part_energy = frozen_energy(walkers[1].configuration, pot, walkers[1].list_num_par, walkers[1].frozen)
+        frozen_part_energy = frozen_energy(
+            walkers[1].configuration, pot, walkers[1].list_num_par, walkers[1].frozen
+        )
     end
     if assign_energy
         Threads.@threads for walker in walkers
@@ -111,7 +125,6 @@ function assign_energy!(walkers::Vector{AtomWalker{C}},
     return walkers
 end
 
-
 """
     struct LJAtomWalkers <: AtomWalkers
 
@@ -122,21 +135,37 @@ The `LJAtomWalkers` struct represents a collection of atom walkers that interact
 - `potential::AbstractPotential`: The Lennard-Jones potential parameters. See `AbstractPotential`.
 
 # Constructor
-- `LJAtomWalkers(walkers::Vector{AtomWalker{C}}, pot::AbstractPotential; assign_energy=true)`: 
+- `LJAtomWalkers(walkers::Vector{AtomWalker{C}}, pot::AbstractPotential; assign_energy=true)`:
     Constructs a new `LJAtomWalkers` object with the given walkers and Lennard-Jones potential parameters. If `assign_energy=true`,
     the energy of each walker is assigned using the Lennard-Jones potential.
 
 """
 struct LJAtomWalkers <: AtomWalkers
-    walkers::Vector{AtomWalker{C}} where C
-    potential::Union{LJParameters, CompositeParameterSets{C, LJParameters}} where C
-    function LJAtomWalkers(walkers::Vector{AtomWalker{C}}, pot::Union{LJParameters, CompositeParameterSets{C, LJParameters}}; assign_energy=true, const_frozen_part=true) where C
-        assign_energy!(walkers, pot; assign_energy=assign_energy, const_frozen_part=const_frozen_part)
+    walkers::Vector{AtomWalker{C}} where {C}
+    potential::Union{LJParameters,CompositeParameterSets{C,LJParameters}} where {C}
+    function LJAtomWalkers(
+        walkers::Vector{AtomWalker{C}},
+        pot::Union{LJParameters,CompositeParameterSets{C,LJParameters}};
+        assign_energy=true,
+        const_frozen_part=true,
+    ) where {C}
+        assign_energy!(
+            walkers, pot; assign_energy=assign_energy, const_frozen_part=const_frozen_part
+        )
         return new(walkers, pot)
     end
 end
 
-AtomWalkers(walkers::Vector{AtomWalker{C}}, potential::Union{LJParameters, CompositeParameterSets{C, LJParameters}}; assign_energy=true, const_frozen_part=true) where C = LJAtomWalkers(walkers, potential; assign_energy=assign_energy, const_frozen_part=const_frozen_part)
+function AtomWalkers(
+    walkers::Vector{AtomWalker{C}},
+    potential::Union{LJParameters,CompositeParameterSets{C,LJParameters}};
+    assign_energy=true,
+    const_frozen_part=true,
+) where {C}
+    return LJAtomWalkers(
+        walkers, potential; assign_energy=assign_energy, const_frozen_part=const_frozen_part
+    )
+end
 
 """
     struct MLIPAtomWalkers <: AtomWalkers
@@ -162,13 +191,16 @@ struct MLIPAtomWalkers <: AtomWalkers
     end
 end
 
-AtomWalkers(walkers::Vector{AtomWalker{C}}, potential::PyMLPotential; assign_energy=true) where C = MLIPAtomWalkers(walkers, potential; assign_energy=assign_energy)
-
+function AtomWalkers(
+    walkers::Vector{AtomWalker{C}}, potential::PyMLPotential; assign_energy=true
+) where {C}
+    return MLIPAtomWalkers(walkers, potential; assign_energy=assign_energy)
+end
 
 """
     struct LJSurfaceWalkers <: AtomWalkers
 
-The `LJSurfaceWalkers` struct represents a collection of atom walkers interacting through a Lennard-Jones potential, 
+The `LJSurfaceWalkers` struct represents a collection of atom walkers interacting through a Lennard-Jones potential,
 with the presence of an external surface object wrapped in an `AtomWalker`.
 
 # Fields
@@ -177,32 +209,33 @@ with the presence of an external surface object wrapped in an `AtomWalker`.
 - `surface::AtomWalker{CS}`: An atom walker representing the surface, where `CS` is the number of components of the surface.
 
 # Constructor
-- `LJSurfaceWalkers(walkers::Vector{AtomWalker{C}}, 
-                    pot::Union{LJParameters, CompositeParameterSets{CP, LJParameters}}, 
+- `LJSurfaceWalkers(walkers::Vector{AtomWalker{C}},
+                    pot::Union{LJParameters, CompositeParameterSets{CP, LJParameters}},
                     surface::AtomWalker{CS}; assign_energy=true)`
 
-    Constructs a new `LJSurfaceWalkers` object with the given walkers, Lennard-Jones potential parameters, and a single surface walker. 
+    Constructs a new `LJSurfaceWalkers` object with the given walkers, Lennard-Jones potential parameters, and a single surface walker.
     If `assign_energy=true`, the energy of each walker is assigned using the Lennard-Jones potential and the surface.
 
-- `LJSurfaceWalkers(walkers::Vector{AtomWalker{C}}, 
+- `LJSurfaceWalkers(walkers::Vector{AtomWalker{C}},
                             pot::Union{LJParameters, CompositeParameterSets{CP, LJParameters}},
-                            surface::AtomWalker{CS}, 
+                            surface::AtomWalker{CS},
                             assign_energy_parallel::Symbol,
                             ) where {C, CP, CS}
 
     Constructs a new `LJSurfaceWalkers` object with the given walkers, Lennard-Jones potential parameters, and a single surface walker.
-    The `assign_energy_parallel` argument determines whether to assign energy in parallel using threads (`:threads`) or distributed 
+    The `assign_energy_parallel` argument determines whether to assign energy in parallel using threads (`:threads`) or distributed
     processes (`:distributed`).
 """
 struct LJSurfaceWalkers <: AtomWalkers
-    walkers::Vector{AtomWalker{C}} where C
-    potential::Union{LJParameters, CompositeParameterSets{CP, LJParameters}} where CP
-    surface::AtomWalker{CS} where CS
-    function LJSurfaceWalkers(walkers::Vector{AtomWalker{C}}, 
-                                pot::Union{LJParameters, CompositeParameterSets{CP, LJParameters}}, 
-                                surface::AtomWalker{CS}; 
-                                assign_energy = true,
-                                ) where {C, CP, CS}
+    walkers::Vector{AtomWalker{C}} where {C}
+    potential::Union{LJParameters,CompositeParameterSets{CP,LJParameters}} where {CP}
+    surface::AtomWalker{CS} where {CS}
+    function LJSurfaceWalkers(
+        walkers::Vector{AtomWalker{C}},
+        pot::Union{LJParameters,CompositeParameterSets{CP,LJParameters}},
+        surface::AtomWalker{CS};
+        assign_energy=true,
+    ) where {C,CP,CS}
         update_walker!(surface, :frozen, ones(Bool, length(surface.list_num_par)))
         frozen_part_energy = surface.energy_frozen_part # assuming (only) the surface is frozen
         if assign_energy
@@ -216,14 +249,14 @@ struct LJSurfaceWalkers <: AtomWalkers
 end
 
 """
-    LJSurfaceWalkers(walkers::Vector{AtomWalker{C}}, 
+    LJSurfaceWalkers(walkers::Vector{AtomWalker{C}},
                             pot::Union{LJParameters, CompositeParameterSets{CP, LJParameters}},
-                            surface::AtomWalker{CS}, 
+                            surface::AtomWalker{CS},
                             assign_energy_parallel::Symbol,
                             ) where {C, CP, CS}
 
 Constructs a new `LJSurfaceWalkers` object with the given walkers, Lennard-Jones potential parameters, and a single surface walker.
-The `assign_energy_parallel` argument determines whether to assign energy in parallel using threads (`:threads`) or distributed 
+The `assign_energy_parallel` argument determines whether to assign energy in parallel using threads (`:threads`) or distributed
 processes (`:distributed`).
 
 # Arguments
@@ -235,11 +268,12 @@ processes (`:distributed`).
 # Returns
 - `LJSurfaceWalkers`: A new `LJSurfaceWalkers` object with the assigned energy.
 """
-function LJSurfaceWalkers(walkers::Vector{AtomWalker{C}}, 
-                            pot::Union{LJParameters, CompositeParameterSets{CP, LJParameters}}, 
-                            surface::AtomWalker{CS}, 
-                            assign_energy_parallel::Symbol,
-                            ) where {C, CP, CS}
+function LJSurfaceWalkers(
+    walkers::Vector{AtomWalker{C}},
+    pot::Union{LJParameters,CompositeParameterSets{CP,LJParameters}},
+    surface::AtomWalker{CS},
+    assign_energy_parallel::Symbol,
+) where {C,CP,CS}
     update_walker!(surface, :frozen, ones(Bool, length(surface.list_num_par)))
     frozen_part_energy = surface.energy_frozen_part
     if assign_energy_parallel == :threads
@@ -252,9 +286,10 @@ function LJSurfaceWalkers(walkers::Vector{AtomWalker{C}},
         @info "Assigning energy to walkers in parallel using $(nworkers()) distributed processes..."
         current_first_task = 1
         remaining_tasks = length(walkers)
-        while current_first_task  + nworkers() - 1 <= length(walkers) && remaining_tasks >= nworkers()
+        while current_first_task + nworkers() - 1 <= length(walkers) &&
+              remaining_tasks >= nworkers()
             spawned = Vector{Future}(undef, nworkers())
-            for i in current_first_task:current_first_task + nworkers() - 1
+            for i in current_first_task:(current_first_task + nworkers() - 1)
                 worker_id = workers()[mod1(i, length(workers()))]
                 walker = walkers[i]
                 spawned[mod1(i, length(workers()))] = @spawnat worker_id begin
@@ -268,12 +303,14 @@ function LJSurfaceWalkers(walkers::Vector{AtomWalker{C}},
             @info "remaining tasks: $remaining_tasks"
         end
         @info "Assigning energy to the remaining $(remaining_tasks) walkers..."
-        for walker in walkers[end-remaining_tasks+1:end]
+        for walker in walkers[(end - remaining_tasks + 1):end]
             walker.energy_frozen_part = frozen_part_energy
             assign_energy!(walker, pot, surface)
         end
     else
-        error("Invalid parallelization option: $assign_energy_parallel. Use :threads or :distributed.")
+        error(
+            "Invalid parallelization option: $assign_energy_parallel. Use :threads or :distributed.",
+        )
     end
     return LJSurfaceWalkers(walkers, pot, surface)
 end
@@ -289,9 +326,13 @@ The `GuptaAtomWalkers` struct represents a collection of atom walkers that inter
 
 """
 struct GuptaAtomWalkers <: AtomWalkers
-    walkers::Vector{AtomWalker{C}} where C
-    potential::Union{GuptaParameters, CompositeParameterSets{C, GuptaParameters}} where C
-    function GuptaAtomWalkers(walkers::Vector{AtomWalker{C}}, gupta_potential::Union{GuptaParameters, CompositeParameterSets{C, GuptaParameters}}; assign_energy=true) where C
+    walkers::Vector{AtomWalker{C}} where {C}
+    potential::Union{GuptaParameters,CompositeParameterSets{C,GuptaParameters}} where {C}
+    function GuptaAtomWalkers(
+        walkers::Vector{AtomWalker{C}},
+        gupta_potential::Union{GuptaParameters,CompositeParameterSets{C,GuptaParameters}};
+        assign_energy=true,
+    ) where {C}
         if assign_energy
             assign_energy!(walkers, gupta_potential)
         end
@@ -299,4 +340,10 @@ struct GuptaAtomWalkers <: AtomWalkers
     end
 end
 
-AtomWalkers(walkers::Vector{AtomWalker{C}}, potential::Union{GuptaParameters, CompositeParameterSets{C, GuptaParameters}}; assign_energy=true) where C = GuptaAtomWalkers(walkers, potential; assign_energy=assign_energy)
+function AtomWalkers(
+    walkers::Vector{AtomWalker{C}},
+    potential::Union{GuptaParameters,CompositeParameterSets{C,GuptaParameters}};
+    assign_energy=true,
+) where {C}
+    return GuptaAtomWalkers(walkers, potential; assign_energy=assign_energy)
+end

@@ -21,7 +21,7 @@ mutable struct MetropolisMCParameters <: SamplingParameters
     step_size::Float64
     step_size_lo::Float64
     step_size_up::Float64
-    accept_range::Tuple{Float64, Float64}
+    accept_range::Tuple{Float64,Float64}
     random_seed::Int64
     function MetropolisMCParameters(
         temperatures;
@@ -30,13 +30,21 @@ mutable struct MetropolisMCParameters <: SamplingParameters
         step_size::Float64=0.01,
         step_size_lo::Float64=0.001,
         step_size_up::Float64=1.0,
-        accept_range::Tuple{Float64, Float64}=(0.25, 0.75),
-        random_seed::Int64=1234
+        accept_range::Tuple{Float64,Float64}=(0.25, 0.75),
+        random_seed::Int64=1234,
     )
-        new(temperatures, equilibrium_steps, sampling_steps, step_size, step_size_lo, step_size_up, accept_range, random_seed)
+        return new(
+            temperatures,
+            equilibrium_steps,
+            sampling_steps,
+            step_size,
+            step_size_lo,
+            step_size_up,
+            accept_range,
+            random_seed,
+        )
     end
 end
-
 
 """
     nvt_monte_carlo(
@@ -75,11 +83,11 @@ function nvt_monte_carlo(
     temperature::Float64,
     num_steps::Int64,
     random_seed::Int64;
-    kb::Float64 = 8.617_333_262e-5  # eV K-1
+    kb::Float64=8.617_333_262e-5,  # eV K-1
 )
     # Set the random seed
     Random.seed!(random_seed)
-    
+
     energies = Vector{Float64}(undef, num_steps)
     configurations = Vector{typeof(lattice)}(undef, num_steps)
     # df = DataFrame(energy=Float64[], config=Vector{Vector{Bool}}[])
@@ -87,9 +95,9 @@ function nvt_monte_carlo(
 
     current_lattice = deepcopy(lattice)
     current_energy = interacting_energy(current_lattice, h).val
-    
+
     for i in 1:num_steps
-        
+
         # Propose a swap in occupation state (only if it maintains constant N)
         proposed_lattice = deepcopy(current_lattice)
 
@@ -155,20 +163,26 @@ function nvt_monte_carlo(
     num_steps::Int64,
     step_size::Float64,
     random_seed::Int64;
-    kb::Float64 = 8.617_333_262e-5  # eV K-1
+    kb::Float64=8.617_333_262e-5,  # eV K-1
 )
     # Set the random seed
     Random.seed!(random_seed)
 
     e_unit = unit(walker.energy)
-    
+
     energies = Vector{typeof(walker.energy)}(undef, num_steps)
     configurations = Vector{typeof(walker)}(undef, num_steps)
     accepted_steps = 0
 
     current_walker = deepcopy(walker)
-    current_energy = interacting_energy(current_walker.configuration, pot, current_walker.list_num_par, current_walker.frozen) + current_walker.energy_frozen_part
-    
+    current_energy =
+        interacting_energy(
+            current_walker.configuration,
+            pot,
+            current_walker.list_num_par,
+            current_walker.frozen,
+        ) + current_walker.energy_frozen_part
+
     for i in 1:num_steps
         proposed_walker = deepcopy(current_walker)
         # move the atoms by 1% of the average cell size
@@ -178,7 +192,7 @@ function nvt_monte_carlo(
         # Metropolis-Hastings acceptance criterion
         # kb = 8.617_333_262e-5  # eV K-1
         # ΔE = proposed_energy - current_energy
-        if ΔE < 0*e_unit || rand() < exp(-ΔE.val / (kb * temperature))
+        if ΔE < 0 * e_unit || rand() < exp(-ΔE.val / (kb * temperature))
             current_walker.configuration = proposed_walker.configuration
             current_energy = proposed_energy
             accepted_steps += 1
@@ -198,19 +212,25 @@ function nvt_monte_carlo(
     num_steps::Int64,
     step_size::Float64,
     random_seed::Int64;
-    kb::Float64 = 8.617_333_262e-5  # eV K-1
+    kb::Float64=8.617_333_262e-5,  # eV K-1
 )
     # Set the random seed
     Random.seed!(random_seed)
 
     e_unit = unit(walker.energy)
-    
+
     energies = Vector{typeof(walker.energy)}(undef, num_steps)
     configurations = Vector{typeof(walker)}(undef, num_steps)
     accepted_steps = 0
 
     current_walker = deepcopy(walker)
-    current_energy = interacting_energy(current_walker.configuration, pot, current_walker.list_num_par, current_walker.frozen) + current_walker.energy_frozen_part
+    current_energy =
+        interacting_energy(
+            current_walker.configuration,
+            pot,
+            current_walker.list_num_par,
+            current_walker.frozen,
+        ) + current_walker.energy_frozen_part
     current_walker.energy = current_energy
 
     for i in 1:num_steps
@@ -223,7 +243,7 @@ function nvt_monte_carlo(
             free_index = free_par_index(proposed_walker)
             i_at = rand(free_index)
             # prewalk_energy = interacting_energy(config, pot, proposed_walker.list_num_par, proposed_walker.frozen)
-            pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+            pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
             orig_pos = deepcopy(pos)
             pos = single_atom_random_walk!(pos, step_size)
             pos = periodic_boundary_wrap!(pos, config)
@@ -232,19 +252,25 @@ function nvt_monte_carlo(
             #println("Performing a swap move")
             config = proposed_walker.configuration
             free_comp = free_component_index(proposed_walker)
-            comp1, comp2 = sample(free_comp, 2, replace=true) # allow swapping within same component
+            comp1, comp2 = sample(free_comp, 2; replace=true) # allow swapping within same component
             # (comp1 == comp2) && continue # skip the swap if both components are the same
             ind1 = rand(comp1)
             ind2 = rand(comp2)
             two_atoms_swap!(proposed_walker, ind1, ind2)
         end
         # Calculate the proposed energy
-        proposed_energy = interacting_energy(proposed_walker.configuration, pot, proposed_walker.list_num_par, proposed_walker.frozen) + proposed_walker.energy_frozen_part
+        proposed_energy =
+            interacting_energy(
+                proposed_walker.configuration,
+                pot,
+                proposed_walker.list_num_par,
+                proposed_walker.frozen,
+            ) + proposed_walker.energy_frozen_part
         proposed_walker.energy = proposed_energy
         # Metropolis-Hastings acceptance criterion
         # kb = 8.617_333_262e-5  # eV K-1
         ΔE = proposed_energy - current_energy
-        if ΔE < 0*e_unit || rand() < exp(-ΔE.val / (kb * temperature))
+        if ΔE < 0 * e_unit || rand() < exp(-ΔE.val / (kb * temperature))
             current_walker = proposed_walker
             current_energy = proposed_energy
             accepted_steps += 1
@@ -291,7 +317,7 @@ function monte_carlo_sampling(
     lattice::AbstractLattice,
     h::ClassicalHamiltonian,
     mc_params::MetropolisMCParameters;
-    kb::Float64 = 8.617333262e-5 # eV/K
+    kb::Float64=8.617333262e-5, # eV/K
 )
     energies = Vector{Float64}(undef, length(mc_params.temperatures))
     cvs = Vector{Float64}(undef, length(mc_params.temperatures))
@@ -304,12 +330,7 @@ function monte_carlo_sampling(
 
         # Equilibrate the lattice
         equilibration_energies, equilibration_configurations, equilibration_accepted_steps = nvt_monte_carlo(
-            mc_routine,
-            lattice,
-            h,
-            temp,
-            mc_params.equilibrium_steps,
-            mc_params.random_seed
+            mc_routine, lattice, h, temp, mc_params.equilibrium_steps, mc_params.random_seed
         )
 
         equi_var = var(equilibration_energies)
@@ -319,7 +340,6 @@ function monte_carlo_sampling(
 
         @info "Temperature: $temp K, Equilibration energy: $equi_mean, Variance: $(round(equi_var; sigdigits=4)), Acceptance rate: $(round(equi_rate; sigdigits=4))"
 
-
         # Sample the lattice
         sampling_energies, sampling_configurations, sampling_accepted_steps = nvt_monte_carlo(
             mc_routine,
@@ -327,7 +347,7 @@ function monte_carlo_sampling(
             h,
             temp,
             mc_params.sampling_steps,
-            mc_params.random_seed
+            mc_params.random_seed,
         )
 
         # Compute the heat capacity
@@ -383,7 +403,7 @@ function monte_carlo_sampling(
     at::AtomWalker,
     pot::AbstractPotential,
     mc_params::MetropolisMCParameters;
-    kb::Float64 = 8.617333262e-5 # eV/K
+    kb::Float64=8.617333262e-5, # eV/K
 )
     energies = Vector{Float64}(undef, length(mc_params.temperatures))
     cvs = Vector{Float64}(undef, length(mc_params.temperatures))
@@ -402,7 +422,7 @@ function monte_carlo_sampling(
             temp,
             mc_params.equilibrium_steps,
             mc_params.step_size,
-            mc_params.random_seed
+            mc_params.random_seed,
         )
 
         equi_var = var(equilibration_energies)
@@ -422,7 +442,7 @@ function monte_carlo_sampling(
             temp,
             mc_params.sampling_steps,
             mc_params.step_size,
-            mc_params.random_seed
+            mc_params.random_seed,
         )
 
         # Compute the heat capacity

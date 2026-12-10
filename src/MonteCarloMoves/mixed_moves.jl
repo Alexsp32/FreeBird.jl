@@ -15,13 +15,13 @@ Returns
 - `at::AtomWalker{C}`: The updated `AtomWalker`.
 """
 function MC_mixed_moves!(
-                    n_steps::Int, 
-                    at::AtomWalker{C}, 
-                    pot::AbstractPotential, 
-                    step_size::Float64, 
-                    emax::typeof(0.0u"eV"),
-                    freq::Vector{Int},
-                    ) where C
+    n_steps::Int,
+    at::AtomWalker{C},
+    pot::AbstractPotential,
+    step_size::Float64,
+    emax::typeof(0.0u"eV"),
+    freq::Vector{Int},
+) where {C}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
@@ -32,7 +32,7 @@ function MC_mixed_moves!(
             free_index = free_par_index(at)
             i_at = rand(free_index)
             prewalk_energy = single_site_energy(i_at, config, pot, at.list_num_par)
-            pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+            pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
             orig_pos = deepcopy(pos)
             pos = single_atom_random_walk!(pos, step_size)
             pos = periodic_boundary_wrap!(pos, config)
@@ -54,12 +54,14 @@ function MC_mixed_moves!(
             #println("Performing a swap move")
             config = at.configuration
             free_comp = free_component_index(at)
-            comp1, comp2 = sample(free_comp, 2, replace=true) # allow swapping within same component
+            comp1, comp2 = sample(free_comp, 2; replace=true) # allow swapping within same component
             (comp1 == comp2) && continue # skip the swap if both components are the same
             ind1 = rand(comp1)
             ind2 = rand(comp2)
             two_atoms_swap!(at, ind1, ind2)
-            energy = interacting_energy(config, pot, at.list_num_par, at.frozen) + at.energy_frozen_part
+            energy =
+                interacting_energy(config, pot, at.list_num_par, at.frozen) +
+                at.energy_frozen_part
             if energy >= emax
                 # reject the move, revert to original position
                 two_atoms_swap!(at, ind1, ind2) # swap again to go back
@@ -71,17 +73,17 @@ function MC_mixed_moves!(
             end
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end
 
 function MC_mixed_moves!(
-                    n_steps::Int, 
-                    at::AtomWalker{C}, 
-                    pot::SingleComponentPotential{ManyBody}, 
-                    step_size::Float64, 
-                    emax::typeof(0.0u"eV"),
-                    freq::Vector{Int},
-                    ) where C
+    n_steps::Int,
+    at::AtomWalker{C},
+    pot::SingleComponentPotential{ManyBody},
+    step_size::Float64,
+    emax::typeof(0.0u"eV"),
+    freq::Vector{Int},
+) where {C}
     n_accept = 0
     accept_this_walker = false
     for i_mc_step in 1:n_steps
@@ -91,7 +93,7 @@ function MC_mixed_moves!(
             free_index = free_par_index(at)
             i_at = rand(free_index)
             # prewalk_energy = interacting_energy(config, pot, at.list_num_par, at.frozen)
-            pos::SVector{3, typeof(0.0u"Å")} = position(config, i_at)
+            pos::SVector{3,typeof(0.0u"Å")} = position(config, i_at)
             orig_pos = deepcopy(pos)
             pos = single_atom_random_walk!(pos, step_size)
             pos = periodic_boundary_wrap!(pos, config)
@@ -111,12 +113,14 @@ function MC_mixed_moves!(
             #println("Performing a swap move")
             config = at.configuration
             free_comp = free_component_index(at)
-            comp1, comp2 = sample(free_comp, 2, replace=true) # allow swapping within same component
+            comp1, comp2 = sample(free_comp, 2; replace=true) # allow swapping within same component
             (comp1 == comp2) && continue # skip the swap if both components are the same
             ind1 = rand(comp1)
             ind2 = rand(comp2)
             two_atoms_swap!(at, ind1, ind2)
-            energy = interacting_energy(config, pot, at.list_num_par, at.frozen) + at.energy_frozen_part
+            energy =
+                interacting_energy(config, pot, at.list_num_par, at.frozen) +
+                at.energy_frozen_part
             if energy >= emax
                 # reject the move, revert to original position
                 two_atoms_swap!(at, ind1, ind2) # swap again to go back
@@ -128,5 +132,5 @@ function MC_mixed_moves!(
             end
         end
     end
-    return accept_this_walker, n_accept/n_steps, at
+    return accept_this_walker, n_accept / n_steps, at
 end

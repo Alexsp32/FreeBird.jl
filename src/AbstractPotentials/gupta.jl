@@ -41,8 +41,8 @@ end
     GuptaParameters(;A=1.0, ξ=1.0, p=10.0, q=5.0, r0=1.0, cutoff=Inf)
 A constructor for the `GuptaParameters` struct with default values for the Gupta potential with no cutoff.
 """
-function GuptaParameters(;A=1.0, ξ=1.0, p=10.0, q=5.0, r0=1.0, cutoff=Inf)
-    return GuptaParameters(A*u"eV", ξ*u"eV", p, q, r0*u"Å", cutoff)
+function GuptaParameters(; A=1.0, ξ=1.0, p=10.0, q=5.0, r0=1.0, cutoff=Inf)
+    return GuptaParameters(A * u"eV", ξ * u"eV", p, q, r0 * u"Å", cutoff)
 end
 
 """
@@ -61,8 +61,8 @@ See `many_body_energy` for more details. The square root is taken when calculati
 function gupta_attraction_squared(r::typeof(1.0u"Å"), gp::GuptaParameters)
     if r > gp.cutoff * gp.r0
         return 0.0u"eV^2"
-    else 
-        return gp.ξ^2 * exp(-2 * gp.q * (r/gp.r0 - 1))
+    else
+        return gp.ξ^2 * exp(-2 * gp.q * (r / gp.r0 - 1))
     end
 end
 
@@ -82,9 +82,9 @@ See `two_body_energy` for more details.
 function gupta_repulsion(r::typeof(1.0u"Å"), gp::GuptaParameters)
     if r > gp.cutoff * gp.r0
         return 0.0u"eV"
-    else 
-        return gp.A * exp(-gp.p * (r/gp.r0 - 1))
-    end 
+    else
+        return gp.A * exp(-gp.p * (r / gp.r0 - 1))
+    end
 end
 
 """
@@ -103,7 +103,6 @@ See `gupta_attraction_squared` for more details.
 """
 many_body_energy(r::typeof(1.0u"Å"), gp::GuptaParameters) = gupta_attraction_squared(r, gp)
 
-
 """
     total_energy(energies_two_body::Vector{<:Real}, 
                     energies_many_body::Vector{<:Real}, 
@@ -112,6 +111,10 @@ Calculate the total energy of a system using the Gupta potential.
 The total energy is computed by summing the two-body repulsive energies and subtracting the square root of the many-body attractive energies.
 See `two_body_energy` and `many_body_energy` for more details.
 """
-total_energy(energies_two_body::Vector{<:Real}, 
-            energies_many_body::Vector{<:Real}, 
-            pot::Union{GuptaParameters,CompositeParameterSets{C, GuptaParameters}}) where C = sum(energies_two_body .- sqrt.(energies_many_body)) * u"eV"
+function total_energy(
+    energies_two_body::Vector{<:Real},
+    energies_many_body::Vector{<:Real},
+    pot::Union{GuptaParameters,CompositeParameterSets{C,GuptaParameters}},
+) where {C}
+    return sum(energies_two_body .- sqrt.(energies_many_body)) * u"eV"
+end
